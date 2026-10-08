@@ -1603,3 +1603,55 @@
     gap: 5px;
   }
 }
+
+#jalo-business-access {
+  margin-top: 20px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #dce8e2;
+  border-radius: 16px;
+}
+
+#jalo-business-access .eyebrow {
+  color: #087f5b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+#jalo-business-access h2 {
+  margin: 8px 0;
+  color: #17251e;
+  font-size: 18px;
+}
+
+#jalo-business-access .subtitle {
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.jalo-business-access-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jalo-business-access-buttons button {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  #jalo-business-access {
+    padding: 16px;
+  }
+
+  .jalo-business-access-buttons {
+    flex-direction: column;
+  }
+
+  .jalo-business-access-buttons button {
+    width: 100%;
+  }
+}

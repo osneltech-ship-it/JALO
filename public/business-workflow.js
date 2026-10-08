@@ -1450,3 +1450,73 @@ setInterval(async () => {
     }
   } catch {}
 }, 10000);
+
+// Accesos visibles para solicitar y activar un negocio.
+function jaloBusinessAccess() {
+  const container = document.querySelector('.client-content');
+
+  if (!container || document.getElementById('jalo-business-access')) {
+    return;
+  }
+
+  const section = document.createElement('section');
+  section.id = 'jalo-business-access';
+  section.className = 'box';
+
+  section.innerHTML = `
+    <span class="eyebrow">JALO PARA NEGOCIOS</span>
+
+    <h2>¿Tienes un negocio en Navojoa?</h2>
+
+    <p class="subtitle">
+      Solicita tu registro. La administración se pondrá en contacto
+      contigo para revisar tu negocio y explicarte los acuerdos.
+    </p>
+
+    <div class="jalo-business-access-buttons">
+      <button type="button" class="primary" id="jalo-request-business">
+        Registrar mi negocio
+      </button>
+
+      <button type="button" class="secondary" id="jalo-activate-business">
+        Ya tengo mi código de activación
+      </button>
+    </div>
+  `;
+
+  section.querySelector('#jalo-request-business').onclick = () => {
+    if (typeof requestBusinessAccount !== 'function') {
+      toast('No se cargó el formulario de solicitud. Recarga la aplicación.');
+      return;
+    }
+
+    requestBusinessAccount();
+  };
+
+  section.querySelector('#jalo-activate-business').onclick = () => {
+    if (typeof activateBusinessAccount !== 'function') {
+      toast('No se cargó el formulario de activación. Recarga la aplicación.');
+      return;
+    }
+
+    activateBusinessAccount();
+  };
+
+  container.appendChild(section);
+}
+
+// Cada vez que se dibuja la pantalla, incorpora los accesos.
+const jaloShellBeforeBusinessAccess = shell;
+
+shell = function (...args) {
+  const result = jaloShellBeforeBusinessAccess.apply(this, args);
+
+  if (data.role === 'cliente') {
+    jaloBusinessAccess();
+  }
+
+  return result;
+};
+
+// También los añade si la pantalla ya estaba dibujada.
+jaloBusinessAccess();
