@@ -1,3 +1,5 @@
+import { clientAction, clientBootstrap } from "../server/client.js";
+import { businessExterior } from "../server/core.js";
 import crypto from "node:crypto";
 import * as db from "../server/db.js";
 import {
@@ -234,7 +236,9 @@ export default async function handler(req, res) {
               "jobs",
               "target_key=eq." + key + "&order=created_at.desc&limit=100",
             );
+      const extras = a ? await clientBootstrap(a, ids, live.map(b=>b.id)) : { offers:[],reports:[],receipts:[] };
       return json(res, 200, {
+        ...extras,
         me: a
           ? {
               id: a.id,
@@ -242,16 +246,17 @@ export default async function handler(req, res) {
               email: a.email,
               name: a.name,
               phone: a.phone,
+              firstName:a.first_name,lastName:a.last_name,avatarPath:a.avatar_path,avatar:extras.avatar,
               gender: a.gender,
               colony: a.colony,
               invites: a.invites,
             }
           : { id: visitor, role: "cliente", guest: true },
         businesses: visible.map((b) =>
-          isAdmin || isBusiness ? privateBusiness(b) : publicBusiness(b),
+          isAdmin || isBusiness ? privateBusiness(b) : a ? publicBusiness(b) : businessExterior(b),
         ),
-        publicBusinesses: live.map(publicBusiness),
-        bookings: appts.map(appointment),
+        publicBusinesses: live.map(a ? publicBusiness : businessExterior),
+        bookings: a ? appts.map(appointment) : [],
         invoices: invoiceRows.map((i) =>
           invoice({
             ...i,
@@ -264,9 +269,9 @@ export default async function handler(req, res) {
           type: p.role,
           createdAt: p.created_at,
         })),
-        favorites: favorites.map((f) => f.business_id),
-        loyaltyBalances: balances,
-        notices: notifications.map((n) => ({
+        favorites: a ? favorites.map((f) => f.business_id) : [],
+        loyaltyBalances: a ? balances : {},
+        notices: (a ? notifications : []).map((n) => ({
           title: n.title,
           text: n.text,
           business: n.business_id,
@@ -289,7 +294,7 @@ export default async function handler(req, res) {
             colony: v.colony,
           })),
         },
-        reminders: jobs.map((j) => ({
+        reminders: (a ? jobs : []).map((j) => ({
           id: j.id,
           booking: j.appointment_id,
           business: j.business_id,
@@ -322,17 +327,23 @@ export default async function handler(req, res) {
         },
       });
     }
+    const extraResult = await clientAction(action,body,a);
+    if (extraResult !== null) return json(res,200,extraResult);
+    if (!a && !["track"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
     if (action === "profile") {
       required(a);
       const values = {
         name: text(body.name, 80),
-        phone: body.phone ? phone(body.phone) : "",
+        first_name:text(body.firstName,80),last_name:text(body.lastName,100),
+        avatar_path: body.avatarPath ? text(body.avatarPath,250) : a.avatar_path,
+        phone: text(body.phone,30),
         gender: ["Hombre", "Mujer", "Otra identidad"].includes(body.gender)
           ? body.gender
           : "Sin especificar",
         colony: text(body.colony, 80) || "Sin especificar",
         invites: body.invites === true,
       };
+      if (values.avatar_path && !values.avatar_path.startsWith(a.id+"/")) throw new Error("Foto no autorizada");
       await db.patch("profiles", "id=eq." + a.id, values);
       return json(res, 200, { ok: true });
     }
@@ -678,7 +689,7 @@ export default async function handler(req, res) {
     if (action === "nearby-invite") {
       if (!a?.invites) throw new Error("Invitaciones desactivadas");
       const b = await db.one("businesses", "id=eq." + eq(body.business));
-      if (!b || (await blocked(b)) || b.body.cat === "Consultorios")
+      if (!b || (await blocked(b)))
         throw new Error("Negocio no disponible");
       const visit = await db.one(
         "appointments",
@@ -686,7 +697,7 @@ export default async function handler(req, res) {
           eq(b.id) +
           "&customer_id=eq." +
           a.id +
-          "&status=eq.completada",
+          "&status=neq.cancelada",
       );
       if (!visit) throw new Error("No hay visitas previas");
       const last = await db.one(

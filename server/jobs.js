@@ -14,10 +14,15 @@ export async function processJobs() {
     try {
       if (job.appointment_id) {
         const a = await db.one("appointments", "id=eq." + job.appointment_id);
-        if (!a || a.status === "cancelada") {
+        if (!a || a.status !== "confirmada") {
           await finish(job, "cancelled");
           continue;
         }
+      }
+      if (job.channel === "push") {
+        await db.upsert("notifications", { job_id:job.id,target_key:job.target_key,business_id:job.business_id,
+          title:job.payload.kind === "billing" ? "Aviso de tu cuenta" : "Tu próxima visita",
+          text:job.payload.text || "Tienes una notificación en JALO" },"job_id");
       }
       if (job.channel === "whatsapp") {
         if (!whatsappConfigured()) {

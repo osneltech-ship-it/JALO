@@ -35,9 +35,10 @@ export const text = (v, max = 500) =>
     .trim()
     .slice(0, max);
 export function phone(v) {
-  const p = String(v || "").replace(/\D/g, "");
+  let p = String(v || "").replace(/\D/g, "");
+  if (p.length === 10) p = "52" + p;
   if (!/^\d{11,15}$/.test(p))
-    throw new Error("Teléfono: agrega código de país y número");
+    throw new Error("Escribe un número telefónico");
   return p;
 }
 export function publicBusiness(row) {
@@ -63,6 +64,7 @@ export function publicBusiness(row) {
         "logo",
         "banner",
         "gallery",
+        "vatRate",
       ].map((k) => [k, b[k] ?? null]),
     ),
     id: row.id,
@@ -189,6 +191,8 @@ export function cleanBusiness(input, old = {}) {
     ),
   };
   if (!b.hours.days.length) throw new Error("Agrega días de atención");
+  b.vatRate = input.vatRate === null || input.vatRate === "" || input.vatRate === undefined ? null : input.vatRate === "exento" ? "exento" : Number(input.vatRate);
+  if (b.vatRate !== null && ![0, 16, "exento"].includes(b.vatRate)) throw new Error("IVA inválido");
   b.reward = text(input.reward, 150) || null;
   b.goal = Number(input.goal || 6);
   if (!Number.isInteger(b.goal) || b.goal < 2 || b.goal > 12)
@@ -220,4 +224,20 @@ export function cleanBusiness(input, old = {}) {
   b.banner = validURL(input.banner);
   b.gallery = (input.gallery || []).slice(0, 6).map(validURL).filter(Boolean);
   return b;
+}
+
+// Vista exterior: no expone servicios, profesionales, galería ni contacto.
+export function businessExterior(row) {
+  const b = publicBusiness(row);
+  return { id:b.id,name:b.name,cat:b.cat,tag:b.tag,bg:b.bg,fg:b.fg,logo:b.logo,banner:b.banner,
+    services:[],staff:[],gallery:[],hours:{open:"00:00",close:"00:00",days:[]},reward:null,goal:6 };
+}
+export function receiptAmounts(totalCents, rate) {
+  const total = Number(totalCents);
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error("Importe inválido");
+  if (rate === null || rate === undefined) return { totalCents:total,subtotalCents:null,vatCents:null,vatRate:null };
+  if (rate === "exento") return {totalCents:total,subtotalCents:total,vatCents:0,vatRate:"exento"};
+  if (![0,16].includes(Number(rate))) throw new Error("IVA inválido");
+  const subtotal = Math.round(total / (1 + Number(rate)/100));
+  return { totalCents:total,subtotalCents:subtotal,vatCents:total-subtotal,vatRate:Number(rate) };
 }

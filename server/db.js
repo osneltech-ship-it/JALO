@@ -84,23 +84,19 @@ export async function actor(req) {
   const user = await request("/auth/v1/user", {
     headers: { Authorization: "Bearer " + bearer },
   });
-  if (!user?.id || !user.email_confirmed_at)
-    throw new Error("Confirma tu correo antes de entrar");
+  if (!user?.id) throw new Error("Inicia sesión para continuar");
   let profile = await one("profiles", "id=eq." + user.id);
   if (!profile) {
     [profile] = await insert("profiles", {
       id: user.id,
       name: String(user.user_metadata?.name || "").slice(0, 80),
+      first_name: String(user.user_metadata?.first_name || "").slice(0, 80),
+      last_name: String(user.user_metadata?.last_name || "").slice(0, 100),
+      phone: String(user.user_metadata?.phone || "").slice(0, 30),
     });
   }
-  const admins = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((x) => x.trim().toLowerCase());
-  if (admins.includes(user.email.toLowerCase()) && profile.role !== "creador") {
-    [profile] = await patch("profiles", "id=eq." + user.id, {
-      role: "creador",
-    });
-  }
+  // Con registro sin verificar correo, un correo NO demuestra identidad del administrador.
+  // Solo el propietario de la base asigna el rol por UUID desde SQL.
   if (profile.disabled) {
     const e = new Error("Cuenta suspendida");
     e.status = 403;

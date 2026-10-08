@@ -106,6 +106,7 @@ async function refreshCloud(render = true) {
       : {
           name: me.name,
           phone: me.phone,
+          firstName:me.firstName,lastName:me.lastName,avatar:me.avatar,avatarPath:me.avatarPath,
           gender: me.gender,
           colony: me.colony,
           invites: me.invites,
@@ -158,6 +159,7 @@ async function initCloud() {
   cloudConfig = { mode: "setup", whatsapp: false, calendar: false };
   installCloudOverrides();
   try {
+    if (window.JALO_PREVIEW) { route(); return; }
     const r = await fetch("/api/index?action=config", { cache: "no-store" });
     if (!r.ok) throw new Error("Servicio no disponible");
     cloudConfig = await r.json();
@@ -905,6 +907,7 @@ function cloudBusinessEditor(id) {
       const payload = {
         id: id || null,
         name: $("#cname").value,
+        vatRate: $("#cvat")?.value === "" ? null : $("#cvat")?.value === "exento" ? "exento" : Number($("#cvat")?.value ?? b.vatRate ?? 16),
         cat: $("#ccat").value,
         tag: $("#ctag").value,
         bg: $("#cbg").value,

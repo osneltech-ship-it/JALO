@@ -105,3 +105,22 @@ test("configuración pública no expone claves del servidor", async () => {
   assert.equal(JSON.stringify(res.body).includes("server-test"), false);
   assert.equal(JSON.stringify(res.body).includes("server-cron-secret"), false);
 });
+test('invitados no pueden reservar ni consultar disponibilidad',async()=>{
+ setup();
+ for(const action of ['book','availability']){
+  const req=request(action,action==='book'?{business:'fixture',name:'Guest'}:null,false);
+  const res=response();await handler(req,res);assert.equal(res.status,401);
+ }
+});
+test('un cliente no puede resolver denuncias',async()=>{
+ setup();const res=response();await handler(request('report-status',{id:uid,status:'resuelta'}),res);assert.equal(res.status,403);
+});
+test('escribir el correo administrador no concede rol creador',async()=>{
+ setup();process.env.ADMIN_EMAILS='client@example.com';
+ const {actor}=await import('../server/db.js');const a=await actor(request('profile',{}));assert.equal(a.role,'cliente');
+});
+test('una cuenta cliente autenticada no necesita confirmación de correo',async()=>{
+ setup();const previous=global.fetch;
+ global.fetch=async(url,opts)=>url.endsWith('/auth/v1/user')?Response.json({id:uid,email:'client@example.com',email_confirmed_at:null}):previous(url,opts);
+ const {actor}=await import('../server/db.js');const a=await actor(request('profile',{}));assert.equal(a.id,uid);assert.equal(a.role,'cliente');
+});

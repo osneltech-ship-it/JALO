@@ -1,18 +1,15 @@
-JALO - INSTALACIÓN RÁPIDA
+JALO 2.0 - PROYECTO COMPLETO
 
-1. Descomprime el ZIP.
-2. En VS Code abre la carpeta JALO que contiene package.json.
-3. Abre una terminal y ejecuta:
-   npm install
-   npm run dev
-4. Abre http://localhost:5173
+Abre la carpeta JALO en VS Code:
+ npm install
+ npm run dev
 
-Para GitHub, Vercel, Supabase, WhatsApp y calendarios:
-lee README.md (incluido en esta carpeta).
+Aplicación: http://localhost:5173
+Tres vistas provisionales: http://localhost:5173/preview.html
 
-Sin variables Supabase -> INTERFAZ OFICIAL, CATÁLOGO VACÍO.
-Las cuentas, reservas y pagos requieren conectar los servicios al final.
-Con Supabase configurado -> CUENTAS Y DATOS COMPARTIDOS.
+Para actualizar Supabase sin borrar tus datos:
+lee README.md y ejecuta database/03_cliente_v2.sql.
 
-NO subas .env.local a GitHub.
-NO publiques solo la carpeta dist si quieres conservar la API.
+No subas .env.local a GitHub.
+El registro sin verificación requiere desactivar Confirm email en Supabase.
+La cuenta creadora se asigna por UUID desde SQL, no por escribir un correo.
