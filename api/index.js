@@ -1,5 +1,9 @@
 import { clientAction, clientBootstrap } from "../server/client.js";
 import { businessExterior } from "../server/core.js";
+import {
+  businessWorkflow,
+  businessPlan,
+} from "../server/business-workflow.js";
 import crypto from "node:crypto";
 import * as db from "../server/db.js";
 import {
@@ -149,7 +153,7 @@ export default async function handler(req, res) {
       if (req.headers["content-type"]?.split(";")[0] !== "application/json")
         return json(res, 415, { error: "Usa application/json" });
     }
-    const body = req.method === "GET" ? {} : await readBody(req);
+   let body = req.method === "GET" ? {} : await readBody(req);
     if (action === "bootstrap") {
       await db.rpc("jalo_billing");
       const all = await db.list("businesses", "order=created_at.asc"),
@@ -327,6 +331,16 @@ export default async function handler(req, res) {
         },
       });
     }
+    const workflowResult = await businessWorkflow(
+      action,
+      body,
+      a,
+      visitor,
+    );
+
+    if (workflowResult !== null) {
+      return json(res, 200, workflowResult);
+    }
     const extraResult = await clientAction(action,body,a);
     if (extraResult !== null) return json(res,200,extraResult);
     if (!a && !["track"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
@@ -433,10 +447,34 @@ export default async function handler(req, res) {
         );
       return json(res, 200, { ok: true });
     }
-    if (action === "business-save") {
+        if (action === "business-save") {
       required(a);
+
       let existing = null;
-      if (body.id) existing = await businessAccess(a, body.id);
+
+      if (body.id) {
+        existing = await businessAccess(a, body.id);
+      }
+
+      // Un cliente o negocio no puede crear por su cuenta
+      // un establecimiento nuevo.
+      if (!existing && a.role !== "creador") {
+        throw new Error(
+          "Primero envía una solicitud de alta a administración",
+        );
+      }
+
+      if (a.role !== "creador" && existing) {
+        // Los servicios/precios y su IVA los establece JALO.
+        // El negocio conserva edición de imagen, horarios,
+        // ubicación, profesionales y fidelidad.
+        body = {
+          ...body,
+          services: existing.body.services,
+          vatRate: existing.body.vatRate,
+        };
+      }
+
       const clean = cleanBusiness(body);
       const settings = await db.one("settings", "id=eq.1");
       const id =
@@ -465,10 +503,33 @@ export default async function handler(req, res) {
             ? body.manualBlocked === true
             : existing?.manual_blocked || false,
         opened: existing?.opened || dateOnly(),
-        monthly_cents: existing?.monthly_cents ?? settings.monthly_cents,
+        monthly_cents:
+  existing?.monthly_cents ?? businessPlan(clean.cat).total,
         penalty_cents: existing?.penalty_cents ?? settings.penalty_cents,
       };
       if (a.role === "creador") {
+        // Si cambia la categoría y no se indicó una cuota manual,
+        // aplica la tarifa correspondiente con IVA.
+        if (
+          body.monthlyFee === undefined &&
+          existing?.body.cat !== clean.cat
+        ) {
+          row.monthly_cents = businessPlan(clean.cat).total;
+        }
+
+        // No publicar una cuenta nueva sin pagar apertura.
+        if (body.approved !== false) {
+          const openingCharge = await db.one(
+            "business_charges",
+            "business_id=eq." + eq(id) + "&kind=eq.apertura",
+          );
+
+          if (openingCharge && openingCharge.status !== "pagado") {
+            throw new Error(
+              "Primero valida el pago de apertura del negocio",
+            );
+          }
+        }
         if (!issued && body.opened) {
           if (
             !/^\d{4}-\d{2}-\d{2}$/.test(body.opened) ||
