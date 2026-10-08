@@ -1,0 +1,17 @@
+JALO - INSTALACIÓN RÁPIDA
+
+1. Descomprime el ZIP.
+2. En VS Code abre la carpeta JALO que contiene package.json.
+3. Abre una terminal y ejecuta:
+   npm install
+   npm run dev
+4. Abre http://localhost:5173
+
+Para GitHub, Vercel, Supabase, WhatsApp y calendarios:
+lee README.md (incluido en esta carpeta).
+
+Sin variables Supabase -> DEMOSTRACIÓN.
+Con Supabase configurado -> CUENTAS Y DATOS COMPARTIDOS.
+
+NO subas .env.local a GitHub.
+NO publiques solo la carpeta dist si quieres conservar la API.
