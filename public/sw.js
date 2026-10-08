@@ -1,4 +1,4 @@
-const CACHE = "jalo-v1";
+const CACHE = "jalo-official-v1.1";
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
@@ -11,6 +11,7 @@ self.addEventListener("install", (e) => {
           "./app.js",
           "./platform.js",
           "./platform.css",
+          "./release.css",
           "./cloud.js",
           "./logo-jalo.png",
           "./icon.svg",

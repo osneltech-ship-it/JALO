@@ -14,7 +14,7 @@ npm run dev
 ```
 
 4. Abre **http://localhost:5173**. Para detener el servidor: `Ctrl+C`.
-5. Prueba Cliente / Negocio / Creador. Sin variables de entorno, la app usa la demostración con datos ficticios guardados en tu navegador.
+5. Abre JALO. Sin variables de entorno verás la interfaz oficial con catálogo vacío. No se crean cuentas, reservas ni pagos locales. Las vistas privadas se habilitan después de conectar la base de datos y autenticar una cuenta autorizada.
 
 Requisito: Node 20.19 o posterior. `node -v` muestra tu versión. Si tu versión no admite `--env-file-if-exists`, actualiza Node antes de activar el servidor conectado.
 
@@ -60,11 +60,11 @@ git push
 
 ## 4. Activar cuentas y datos compartidos
 
-La demostración y el modo conectado NO comparten registros. Los datos ficticios no se importan a producción.
+Esta versión no incluye negocios ficticios ni selector de roles. Los permisos proceden de la sesión verificada por el servidor. Ningún dato local de versiones anteriores se importa a producción.
 
 1. Crea un proyecto nuevo en Supabase.
 2. Abre **SQL Editor**, pega y ejecuta todo `database/01_schema.sql` **una sola vez**. Crea tablas, reglas, funciones de reserva, estados de cuenta y buckets de imágenes.
-3. En Supabase obtiene la **Project URL**, la clave pública **anon** y la clave **service_role**. `service_role` es un secreto: jamás va en `public/`, en código del navegador ni en GitHub.
+3. En Supabase obtiene la **Project URL**, la clave pública **Publishable** y la clave **Secret**. `Secret` es un secreto: jamás va en `public/`, en código del navegador ni en GitHub.
 4. Copia `.env.example` a `.env.local` para probar localmente:
 
 ```bash
@@ -76,8 +76,8 @@ cp .env.example .env.local
 | Variable | Qué colocar |
 |---|---|
 | `SUPABASE_URL` | URL del proyecto Supabase, sin barra final |
-| `SUPABASE_ANON_KEY` | Clave pública anon del proyecto |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta service_role |
+| `SUPABASE_PUBLISHABLE_KEY` | Clave pública sb_publishable_ del proyecto |
+| `SUPABASE_SECRET_KEY` | Clave secreta sb_secret_ del proyecto |
 | `ADMIN_EMAILS` | Tu correo; si hay más administradores, sepáralos por coma |
 | `APP_URL` | URL pública de Vercel, sin barra final; local: `http://localhost:5173` |
 | `COOKIE_SECRET` | Secreto aleatorio largo, mínimo 32 caracteres |
@@ -187,7 +187,7 @@ La sincronización directa bidireccional con una cuenta iCloud/Apple Calendar **
 |---|---|
 | `public/index.html` | Entrada de la PWA |
 | `public/app.js` | Componentes, búsqueda, reservas y navegación base |
-| `public/platform.js` | Tres vistas y lógica de demostración |
+| `public/platform.js` | Componentes de las tres vistas |
 | `public/cloud.js` | Autenticación y conexión de la interfaz con la API real |
 | `public/styles.css`, `public/platform.css` | Diseño responsive |
 | `public/sw.js`, `public/manifest.webmanifest` | Instalación, caché pública y push |

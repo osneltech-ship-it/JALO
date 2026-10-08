@@ -1,5 +1,5 @@
 "use strict";
-// Interactive prototype. All records remain on this device; role switching is for demonstration.
+// Componentes de las vistas. La API controla permisos y persistencia.
 const oldBusiness = business,
   oldConfirm = confirm,
   oldProfile = profile,
@@ -49,7 +49,7 @@ Object.assign(data, {
   reminders: data.reminders || [],
   analytics: data.analytics || { sessions: [], views: [] },
   role: data.role || "cliente",
-  currentBusiness: data.currentBusiness || data.businesses[0].id,
+  currentBusiness: data.currentBusiness || data.businesses[0]?.id || null,
   collectionLog: data.collectionLog || [],
 });
 data.settings = data.settings || {
@@ -263,7 +263,7 @@ function blockedBusiness(b) {
 function switchRole(r) {
   data.role = r;
   if (r === "negocio" && !find(data.currentBusiness))
-    data.currentBusiness = data.businesses[0].id;
+    data.currentBusiness = data.businesses[0]?.id || null;
   save();
   location.hash =
     r === "creador" ? "/admin" : r === "negocio" ? "/negocio-panel" : "/";
@@ -304,18 +304,7 @@ shell = function (body, active = "") {
     )
     .join("");
   $("#app").innerHTML =
-    `<div class="layout"><aside class="sidebar"><a class="brand" href="#/${data.role === "cliente" ? "" : data.role === "creador" ? "admin" : "negocio-panel"}"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="city">Navojoa, Sonora</div><span class="view-label">${data.role === "creador" ? "Administración general" : data.role === "negocio" ? "Espacio del negocio" : "Descubre tu ciudad"}</span><nav>${navHTML}</nav><div class="sidebar-foot"><span class="demo-pill">PROTOTIPO · DATOS LOCALES</span><p>Tres perspectivas.<br>Una ciudad conectada.</p><button class="text-link" onclick="onboarding()">${data.currentUser ? "Cambiar perfil" : "Crear perfil / entrar"}</button><p class="small">El selector de vista es una demostración, no un inicio de sesión.</p></div></aside><main class="main"><header class="topbar"><span class="crumb">${data.role === "creador" ? "Centro de administración" : data.role === "negocio" ? "Tu negocio en JALO" : "Navojoa, Sonora"}</span><a class="brand mobile-brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="role-switch" aria-label="Cambiar vista del prototipo">${[
-      ["cliente", "Cliente"],
-      ["negocio", "Negocio"],
-      ["creador", "Creador"],
-    ]
-      .map(
-        ([r, t]) =>
-          `<button class="${data.role === r ? "active" : ""}" onclick="switchRole('${r}')">${t}</button>`,
-      )
-      .join(
-        "",
-      )}</div><div class="top-actions"><button class="icon-button" onclick="notifications()" aria-label="Notificaciones">${icon("bell")}</button><button class="icon-button avatar" onclick="onboarding()" aria-label="Mi perfil">${icon("user")}</button></div></header><div class="content">${body}<div class="prototype-strip"><span>Prototipo privado · registros guardados en este navegador.</span><button class="text-link" onclick="integrationStatus()">Estado de conexiones</button></div></div></main><nav class="bottomnav">${n.map(([r, i, name]) => `<a href="#/${r}" class="${r === current ? "active" : ""}">${icon(i)}<span>${name}</span></a>`).join("")}</nav></div>`;
+    `<div class="layout"><aside class="sidebar"><a class="brand" href="#/${data.role === "cliente" ? "" : data.role === "creador" ? "admin" : "negocio-panel"}"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="city">Navojoa, Sonora</div><span class="view-label">${data.role === "creador" ? "Administración general" : data.role === "negocio" ? "Espacio del negocio" : "Descubre tu ciudad"}</span><nav>${navHTML}</nav><div class="sidebar-foot"><span class="demo-pill">JALO</span><p>Tres perspectivas.<br>Una ciudad conectada.</p><button class="text-link" onclick="onboarding()">${data.currentUser ? "Cambiar perfil" : "Crear perfil / entrar"}</button></div></aside><main class="main"><header class="topbar"><span class="crumb">${data.role === "creador" ? "Centro de administración" : data.role === "negocio" ? "Tu negocio en JALO" : "Navojoa, Sonora"}</span><a class="brand mobile-brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="top-actions"><button class="icon-button" onclick="notifications()" aria-label="Notificaciones">${icon("bell")}</button><button class="icon-button avatar" onclick="onboarding()" aria-label="Mi perfil">${icon("user")}</button></div></header><div class="content">${body}<div class="prototype-strip"><span>JALO · Navojoa, Sonora</span><button class="text-link" onclick="integrationStatus()">Estado de conexiones</button></div></div></main><nav class="bottomnav">${n.map(([r, i, name]) => `<a href="#/${r}" class="${r === current ? "active" : ""}">${icon(i)}<span>${name}</span></a>`).join("")}</nav></div>`;
 };
 function businessIsOpen(b, date = new Date()) {
   const x = new Date(
@@ -352,7 +341,7 @@ home = function (favs = false) {
     ...new Set([...categories, ...data.businesses.map((b) => b.cat)]),
   ];
   shell(
-    `<div class="hero-explore"><div class="location-action"><span class="eyebrow">${icon("pin")} NAVOJOA, SONORA</span></div><h1>${favs ? "Tus lugares favoritos." : "Tu ciudad tiene mucho<br>para ti."}</h1><p>Encuentra tu lugar. Elige tu momento. Reserva sin complicaciones.</p><form class="searchbar" id="searchform">${icon("search")}<input id="search" type="search" aria-label="Buscar negocios y servicios" placeholder="Barberías, uñas, masajes, consultas…" value="${esc(query)}"><button class="primary"><span>Buscar</span>${icon("search")}</button></form></div><div class="categories">${cats.map((c) => `<button class="chip ${c === activeCategory ? "active" : ""}" data-category="${esc(c)}">${icon(categoryIcon(c))}${esc(c)}</button>`).join("")}</div><div class="filterbar"><button class="chip ${nearbyMode ? "active" : ""}" onclick="enableNearby()">${icon("pin")} Cerca de mí</button><label class="chip ${openOnly ? "active" : ""}" style="margin:0;font-weight:400"><input id="openonly" type="checkbox" ${openOnly ? "checked" : ""}> Abiertos ahora</label>${nearbyMode ? `<select id="radius" style="width:auto;padding:9px;font-size:13px" aria-label="Distancia"><option value="2">Hasta 2 km</option><option value="5">Hasta 5 km</option><option value="10">Hasta 10 km</option></select><button class="text-link" onclick="nearbyMode=false;home(onlyFav)">Quitar cercanía</button>` : ""}</div><div class="section-head"><h2>${favs ? "Guardados para volver" : "Descubre tu próximo favorito"} <span id="count" class="muted"></span></h2><select id="sort" style="width:auto;padding:8px;font-size:13px" aria-label="Ordenar"><option value="name">Nombre A–Z</option><option value="price">Menor precio</option>${nearbyMode ? '<option value="distance">Más cercanos</option>' : ""}</select></div>${nearbyMode ? '<p class="mini-note">Solo aparecen negocios con coordenadas configuradas. Los negocios de ejemplo no tienen ubicaciones reales.</p>' : ""}<div class="grid" id="results"></div><div class="promo"><div class="promo-left"><div class="stamp-icon">${icon("gift")}</div><div><h3>Vuelve por lo que te gusta.</h3><p>Cada visita puede acercarte a tu próxima recompensa.</p></div></div><a class="secondary" href="#/fidelidad">Mis tarjetas</a></div>`,
+    `<div class="hero-explore"><div class="location-action"><span class="eyebrow">${icon("pin")} NAVOJOA, SONORA</span></div><h1>${favs ? "Tus lugares favoritos." : "Tu ciudad tiene mucho<br>para ti."}</h1><p>Encuentra tu lugar. Elige tu momento. Reserva sin complicaciones.</p><form class="searchbar" id="searchform">${icon("search")}<input id="search" type="search" aria-label="Buscar negocios y servicios" placeholder="Barberías, uñas, masajes, consultas…" value="${esc(query)}"><button class="primary"><span>Buscar</span>${icon("search")}</button></form></div><div class="categories">${cats.map((c) => `<button class="chip ${c === activeCategory ? "active" : ""}" data-category="${esc(c)}">${icon(categoryIcon(c))}${esc(c)}</button>`).join("")}</div><div class="filterbar"><button class="chip ${nearbyMode ? "active" : ""}" onclick="enableNearby()">${icon("pin")} Cerca de mí</button><label class="chip ${openOnly ? "active" : ""}" style="margin:0;font-weight:400"><input id="openonly" type="checkbox" ${openOnly ? "checked" : ""}> Abiertos ahora</label>${nearbyMode ? `<select id="radius" style="width:auto;padding:9px;font-size:13px" aria-label="Distancia"><option value="2">Hasta 2 km</option><option value="5">Hasta 5 km</option><option value="10">Hasta 10 km</option></select><button class="text-link" onclick="nearbyMode=false;home(onlyFav)">Quitar cercanía</button>` : ""}</div><div class="section-head"><h2>${favs ? "Guardados para volver" : "Descubre tu próximo favorito"} <span id="count" class="muted"></span></h2><select id="sort" style="width:auto;padding:8px;font-size:13px" aria-label="Ordenar"><option value="name">Nombre A–Z</option><option value="price">Menor precio</option>${nearbyMode ? '<option value="distance">Más cercanos</option>' : ""}</select></div>${nearbyMode ? '<p class="mini-note">Solo aparecen negocios con coordenadas configuradas. Activa la ubicación para calcular la distancia.</p>' : ""}<div class="grid" id="results"></div><div class="promo"><div class="promo-left"><div class="stamp-icon">${icon("gift")}</div><div><h3>Vuelve por lo que te gusta.</h3><p>Cada visita puede acercarte a tu próxima recompensa.</p></div></div><a class="secondary" href="#/fidelidad">Mis tarjetas</a></div>`,
     favs ? "favoritos" : "",
   );
   $("#sort").value = sort;
@@ -610,7 +599,7 @@ function googleCalendar(id) {
     "https://calendar.google.com/calendar/render?" +
     new URLSearchParams({
       action: "TEMPLATE",
-      text: "Cita de prueba · " + a.businessName,
+      text: "Cita · " + a.businessName,
       dates: ds.join("/"),
       details:
         a.service +
@@ -618,7 +607,7 @@ function googleCalendar(id) {
         a.staff +
         "\nPago en efectivo: " +
         money(a.price) +
-        "\nReserva de demostración en JALO.",
+        "\nReserva en JALO.",
       location: b?.address || "",
       ctz: "America/Hermosillo",
     });
@@ -640,7 +629,7 @@ function downloadCalendar(id) {
     "PRODID:-//JALO//Navojoa Demo//ES",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    "UID:" + a.id + "@jalo-demo",
+    "UID:" + a.id + "@jalo",
     "DTSTAMP:" +
       new Date()
         .toISOString()
@@ -648,7 +637,7 @@ function downloadCalendar(id) {
         .replace(/\.\d{3}/, ""),
     "DTSTART:" + ds[0],
     "DTEND:" + ds[1],
-    "SUMMARY:" + clean("Cita de prueba · " + a.businessName),
+    "SUMMARY:" + clean("Cita · " + a.businessName),
     "DESCRIPTION:" +
       clean(
         a.service + " · " + a.staff + " · Pago en efectivo " + money(a.price),
@@ -735,13 +724,13 @@ admin = function (tab = "resumen") {
       .reduce((s, i) => s + invoiceTotal(i), 0) / 100;
   let body = ownerHeader(tab);
   if (tab === "resumen") {
-    body += `<div class="summary-row">${metric("Visitantes únicos", activeUsers, "Navegadores en este dispositivo", "user")}${metric("Tiempo activo promedio", average < 60 ? Math.round(average) + " s" : Math.round(average / 60) + " min", "Tiempo visible, sin inactividad prolongada", "clock")}${metric("Perfiles creados", data.users.length, "Perfiles de prueba · acceso no obligatorio", "user")}${metric("Negocios activos", data.businesses.filter((b) => !isBlocked(b)).length, "De " + data.businesses.length + " negocios registrados", "bag")}</div><div class="dashboard-grid"><div class="box"><div class="section-head"><h2>¿Desde qué colonias nos visitan?</h2><span class="badge">Sesiones</span></div>${bars(records, "colony")}<p class="mini-note">Colonia declarada voluntariamente. No inferimos la colonia a partir de la ubicación.</p></div><div class="box"><h2>Salud de la plataforma</h2><div class="invoice-row"><span>Citas agendadas</span><strong>${data.bookings.length}</strong></div><div class="invoice-row"><span>Negocios suspendidos</span><strong>${data.businesses.filter(isBlocked).length}</strong></div><div class="invoice-row"><span>Pagos por validar</span><strong>${data.invoices.filter((i) => i.status !== "pagado" && i.reported).length}</strong></div><div class="invoice-row"><span>Saldo por cobrar</span><strong>${money(due)}</strong></div><a class="text-link" href="#/admin/cobranza">Revisar cobranza</a></div></div><p class="notice">Estas métricas son registros reales del prototipo en este navegador; no representan visitantes de toda la ciudad. El conteo de personas reales requiere analítica compartida y una definición de visitantes únicos.</p>`;
+    body += `<div class="summary-row">${metric("Visitantes únicos", activeUsers, "Navegadores únicos", "user")}${metric("Tiempo activo promedio", average < 60 ? Math.round(average) + " s" : Math.round(average / 60) + " min", "Tiempo visible, sin inactividad prolongada", "clock")}${metric("Perfiles creados", data.users.length, "Cuentas registradas · acceso no obligatorio", "user")}${metric("Negocios activos", data.businesses.filter((b) => !isBlocked(b)).length, "De " + data.businesses.length + " negocios registrados", "bag")}</div><div class="dashboard-grid"><div class="box"><div class="section-head"><h2>¿Desde qué colonias nos visitan?</h2><span class="badge">Sesiones</span></div>${bars(records, "colony")}<p class="mini-note">Colonia declarada voluntariamente. No inferimos la colonia a partir de la ubicación.</p></div><div class="box"><h2>Salud de la plataforma</h2><div class="invoice-row"><span>Citas agendadas</span><strong>${data.bookings.length}</strong></div><div class="invoice-row"><span>Negocios suspendidos</span><strong>${data.businesses.filter(isBlocked).length}</strong></div><div class="invoice-row"><span>Pagos por validar</span><strong>${data.invoices.filter((i) => i.status !== "pagado" && i.reported).length}</strong></div><div class="invoice-row"><span>Saldo por cobrar</span><strong>${money(due)}</strong></div><a class="text-link" href="#/admin/cobranza">Revisar cobranza</a></div></div><p class="notice">Las métricas agregan sesiones de la plataforma. Un visitante único identifica un navegador; no equivale necesariamente a una persona.</p>`;
   } else if (tab === "cobranza") {
-    body += `<div class="summary-row">${metric("Saldo por cobrar", money(due), "Mensualidades + comisión + mora", "bag")}${metric("Cobrado", money(paid), "Pagos validados en el prototipo", "check")}${metric("Para recoger en efectivo", data.invoices.filter((i) => i.status !== "pagado" && i.reported?.method === "efectivo").length, "Solicitudes pendientes de recogida", "pin")}${metric("Negocios suspendidos", data.businesses.filter(isBlocked).length, "Catálogo y enlaces bloqueados", "clock")}</div><div class="box"><div class="section-head"><h2>Estados de cuenta</h2><button class="secondary small" onclick="billingConfig()">${icon("settings")} Configurar reglas</button></div><div class="billing-rule"><div><strong>1% por cita</strong>Sobre el precio registrado al agendar.</div><div><strong>Día +10</strong>Aviso de deuda pendiente.</div><div><strong>Día +12</strong>Suspensión y penalización.</div></div>${invoiceTable(data.invoices, true)}<p class="mini-note">La comisión cuenta cada cita agendada en el período, incluso si se cancela después. El estado de cuenta no es un CFDI ni acredita un pago hasta que se valida.</p></div><div class="box"><h2>Probar vencimientos</h2><p class="muted">El reloj simulado solo afecta la cobranza. No modifica la fecha de tus citas. El estado se conserva hasta restablecer el reloj.</p><div class="inline-fields"><div><label for="billingdate">Fecha de cobranza</label><input id="billingdate" type="date" value="${billingToday()}"></div><button class="secondary" onclick="setBillingClock()">Aplicar fecha de prueba</button><button class="text-link" onclick="data.billingClock=null;save();admin('cobranza')">Usar fecha actual</button></div><p class="mini-note">${data.billingClock ? "Reloj de prueba activo: " + esc(data.billingClock) : "Fecha actual de Navojoa: " + today()}. Los estados de cuenta generados y las penalizaciones de prueba permanecen guardados.</p></div>`;
+    body += `<div class="summary-row">${metric("Saldo por cobrar", money(due), "Mensualidades + comisión + mora", "bag")}${metric("Cobrado", money(paid), "Pagos validados", "check")}${metric("Para recoger en efectivo", data.invoices.filter((i) => i.status !== "pagado" && i.reported?.method === "efectivo").length, "Solicitudes pendientes de recogida", "pin")}${metric("Negocios suspendidos", data.businesses.filter(isBlocked).length, "Catálogo y enlaces bloqueados", "clock")}</div><div class="box"><div class="section-head"><h2>Estados de cuenta</h2><button class="secondary small" onclick="billingConfig()">${icon("settings")} Configurar reglas</button></div><div class="billing-rule"><div><strong>1% por cita</strong>Sobre el precio registrado al agendar.</div><div><strong>Día +10</strong>Aviso de deuda pendiente.</div><div><strong>Día +12</strong>Suspensión y penalización.</div></div>${invoiceTable(data.invoices, true)}<p class="mini-note">La comisión cuenta cada cita agendada en el período, incluso si se cancela después. El estado de cuenta no es un CFDI ni acredita un pago hasta que se valida.</p></div><div class="box"><h2>Probar vencimientos</h2><p class="muted">El reloj simulado solo afecta la cobranza. No modifica la fecha de tus citas. El estado se conserva hasta restablecer el reloj.</p><div class="inline-fields"><div><label for="billingdate">Fecha de cobranza</label><input id="billingdate" type="date" value="${billingToday()}"></div><button class="secondary" onclick="setBillingClock()">Aplicar fecha de prueba</button><button class="text-link" onclick="data.billingClock=null;save();admin('cobranza')">Usar fecha actual</button></div><p class="mini-note">${data.billingClock ? "Reloj de prueba activo: " + esc(data.billingClock) : "Fecha actual de Navojoa: " + today()}. Los estados de cuenta generados y las penalizaciones de prueba permanecen guardados.</p></div>`;
   } else if (tab === "negocios") {
     body += `<div class="section-head"><span class="muted">${data.businesses.length} negocios · ${new Set(data.businesses.map((b) => b.cat)).size} categorías</span><button class="primary" onclick="editBusiness()">${icon("plus")} Añadir negocio</button></div><div class="box"><div class="table-wrap"><table><thead><tr><th>Negocio</th><th>Categoría</th><th>Estado</th><th>Corte</th><th>Saldo</th><th>Gestión</th></tr></thead><tbody>${data.businesses.map((b) => `<tr><td><strong>${esc(b.name)}</strong><br><span class="muted">${b.phone ? esc(b.phone) : "WhatsApp sin configurar"}</span></td><td>${esc(b.cat)}</td><td><span class="status ${isBlocked(b) ? "blocked" : businessState(b) === "vencido" ? "warning" : ""}">${businessState(b)}</span></td><td>Día ${Number(b.opened.split("-")[2])}<br><span class="muted">${money(b.monthlyFee)}/mes</span></td><td>${money(debt(b))}</td><td><button class="text-link" onclick="editBusiness('${b.id}')">Editar</button><br><button class="text-link" onclick="viewBusinessPanel('${b.id}')">Abrir panel</button><br><button class="text-link" onclick="shareBusiness('${b.id}')">Copiar enlace</button></td></tr>`).join("")}</tbody></table></div></div>`;
   } else if (tab === "usuarios") {
-    body += `<div class="summary-row">${metric("Perfiles de cliente", data.users.filter((u) => u.type === "cliente").length, "Registros voluntarios de prueba", "user")}${metric("Perfiles de negocio", data.users.filter((u) => u.type === "negocio").length, "Vinculados a un negocio de ejemplo", "bag")}${metric("Sesiones de invitado", records.filter((s) => !s.userId).length, "Explorar sin crear un perfil", "home")}${metric("Perfiles suspendidos", data.users.filter((u) => u.disabled).length, "Gestión local de demostración", "clock")}</div><div class="box"><h2>Gestión de perfiles</h2>${data.users.length ? `<div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Colonia</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${data.users.map((u) => `<tr><td><strong>${esc(u.name)}</strong><br><span class="muted">${esc(u.phone)}</span></td><td>${u.type}</td><td>${esc(u.colony || "Sin especificar")}</td><td><span class="status ${u.disabled ? "blocked" : ""}">${u.disabled ? "Suspendido" : "Activo"}</span></td><td><button class="text-link" onclick="toggleUser('${u.id}')">${u.disabled ? "Reactivar" : "Suspender"}</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Usa Crear perfil para probar el registro de clientes y negocios.</p>'}</div>`;
+    body += `<div class="summary-row">${metric("Perfiles de cliente", data.users.filter((u) => u.type === "cliente").length, "Cuentas voluntarias", "user")}${metric("Perfiles de negocio", data.users.filter((u) => u.type === "negocio").length, "Vinculados a un negocio", "bag")}${metric("Sesiones de invitado", records.filter((s) => !s.userId).length, "Explorar sin crear un perfil", "home")}${metric("Perfiles suspendidos", data.users.filter((u) => u.disabled).length, "Gestión de usuarios", "clock")}</div><div class="box"><h2>Gestión de perfiles</h2>${data.users.length ? `<div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Colonia</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${data.users.map((u) => `<tr><td><strong>${esc(u.name)}</strong><br><span class="muted">${esc(u.phone)}</span></td><td>${u.type}</td><td>${esc(u.colony || "Sin especificar")}</td><td><span class="status ${u.disabled ? "blocked" : ""}">${u.disabled ? "Suspendido" : "Activo"}</span></td><td><button class="text-link" onclick="toggleUser('${u.id}')">${u.disabled ? "Reactivar" : "Suspender"}</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Usa Crear perfil para probar el registro de clientes y negocios.</p>'}</div>`;
   } else if (tab === "avisos") {
     body += `<div class="box"><div class="section-head"><h2>Centro de mensajes</h2><span class="status warning">WhatsApp sin conectar</span></div><p class="muted">Confirmaciones, recordatorios de citas y avisos de cobranza. Ningún mensaje se ha enviado automáticamente.</p>${
       data.reminders.length
@@ -818,7 +807,7 @@ function reportPayment(id) {
   if (!i || i.business !== data.currentBusiness || i.status === "pagado")
     return;
   modal(
-    `<h2 style="margin-top:18px">Reportar pago</h2><p class="subtitle">${esc(i.businessName)} · saldo ${money(invoiceTotal(i) / 100)}</p><form id="paymentreport"><label for="method">¿Cómo pagarás?</label><select id="method"><option value="transferencia">Ya realicé una transferencia</option><option value="efectivo">Solicito recogida de efectivo</option></select><label for="reference">Referencia o comprobante</label><input id="reference" maxlength="150" placeholder="Folio / referencia de transferencia"><label for="paymentfile">Adjuntar comprobante · opcional</label><input id="paymentfile" type="file" accept="image/png,image/jpeg,image/webp"><label for="paynotes">Indicaciones para la recogida / notas</label><textarea id="paynotes" maxlength="500" placeholder="Dirección, horario para pasar y persona que entregará el efectivo."></textarea><p class="notice">Tu reporte no marca el saldo como pagado. JALO debe validar la transferencia o confirmar la recogida del efectivo.</p><button class="primary full">Enviar reporte de prueba</button></form>`,
+    `<h2 style="margin-top:18px">Reportar pago</h2><p class="subtitle">${esc(i.businessName)} · saldo ${money(invoiceTotal(i) / 100)}</p><form id="paymentreport"><label for="method">¿Cómo pagarás?</label><select id="method"><option value="transferencia">Ya realicé una transferencia</option><option value="efectivo">Solicito recogida de efectivo</option></select><label for="reference">Referencia o comprobante</label><input id="reference" maxlength="150" placeholder="Folio / referencia de transferencia"><label for="paymentfile">Adjuntar comprobante · opcional</label><input id="paymentfile" type="file" accept="image/png,image/jpeg,image/webp"><label for="paynotes">Indicaciones para la recogida / notas</label><textarea id="paynotes" maxlength="500" placeholder="Dirección, horario para pasar y persona que entregará el efectivo."></textarea><p class="notice">Tu reporte no marca el saldo como pagado. JALO debe validar la transferencia o confirmar la recogida del efectivo.</p><button class="primary full">Enviar reporte</button></form>`,
   );
   $("#paymentreport").onsubmit = async (e) => {
     e.preventDefault();
@@ -894,7 +883,7 @@ function debtMessage(id) {
   if (!i || !b) return;
   openWhatsApp(
     b.phone,
-    `Hola, ${b.name}. Tu estado de cuenta JALO con corte ${i.cutoff} tiene un saldo pendiente de ${money(invoiceTotal(i) / 100)}. Tu perfil ${isBlocked(b) ? "está suspendido temporalmente" : "se suspenderá a partir del " + shiftDate(i.cutoff, 12)}. La penalización configurada es ${money(i.penaltyCents / 100)}. Puedes reportar tu pago o solicitar recogida de efectivo desde tu panel. Mensaje de prueba.`,
+    `Hola, ${b.name}. Tu estado de cuenta JALO con corte ${i.cutoff} tiene un saldo pendiente de ${money(invoiceTotal(i) / 100)}. Tu perfil ${isBlocked(b) ? "está suspendido temporalmente" : "se suspenderá a partir del " + shiftDate(i.cutoff, 12)}. La penalización configurada es ${money(i.penaltyCents / 100)}. Puedes reportar tu pago o solicitar recogida de efectivo desde tu panel. `,
   );
 }
 function openWhatsApp(phone, message) {
@@ -920,7 +909,7 @@ function manualReminder(id) {
   if (!a || !b) return;
   openWhatsApp(
     r.audience === "cliente" ? a.phone : b.phone,
-    `Hola ${r.audience === "cliente" ? a.name : b.name}, ${r.kind.toLowerCase()}: ${a.service} en ${b.name}, ${prettyDate(a.date)} a las ${a.time}. Pago en efectivo: ${money(a.price)}. Mensaje de prueba de JALO.`,
+    `Hola ${r.audience === "cliente" ? a.name : b.name}, ${r.kind.toLowerCase()}: ${a.service} en ${b.name}, ${prettyDate(a.date)} a las ${a.time}. Pago en efectivo: ${money(a.price)}. JALO · Tu ciudad, tu próximo lugar.`,
   );
 }
 function toggleUser(id) {
@@ -941,7 +930,7 @@ function toggleUser(id) {
   save();
   admin("usuarios");
   toast(
-    u.disabled ? "Perfil suspendido en la demostración" : "Perfil reactivado",
+    u.disabled ? "Cuenta suspendida" : "Perfil reactivado",
   );
 }
 function viewBusinessPanel(id) {
@@ -968,7 +957,7 @@ function businessDashboard(tab = "resumen") {
   const bookings = data.bookings.filter((a) => a.business === b.id),
     views = data.analytics.views.filter((v) => v.business === b.id);
   const unique = new Map(views.map((v) => [v.browserId, v]));
-  let body = `<div class="business-selector"><span class="muted">Negocio de prueba</span><select id="selectbusiness" aria-label="Seleccionar negocio de demostración">${data.businesses.map((x) => `<option value="${x.id}" ${x.id === b.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="dashboard-greeting"><span class="eyebrow">TU ESPACIO EN JALO</span><h1>${esc(b.name)}</h1><p class="subtitle">${esc(b.cat)} · <span class="status ${isBlocked(b) ? "blocked" : ""}">${businessState(b)}</span></p></div>${businessTabs(tab)}`;
+  let body = `<div class="business-selector"><span class="muted">Mi negocio</span><select id="selectbusiness" aria-label="Seleccionar mi negocio">${data.businesses.map((x) => `<option value="${x.id}" ${x.id === b.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="dashboard-greeting"><span class="eyebrow">TU ESPACIO EN JALO</span><h1>${esc(b.name)}</h1><p class="subtitle">${esc(b.cat)} · <span class="status ${isBlocked(b) ? "blocked" : ""}">${businessState(b)}</span></p></div>${businessTabs(tab)}`;
   if (isBlocked(b))
     body += `<p class="notice admin-notice">Tu negocio no está visible para clientes. Saldo pendiente: ${money(debt(b))}. Revisa Mis pagos para regularizar tu cuenta; las citas existentes siguen disponibles.</p>`;
   if (tab === "resumen") {
@@ -1015,7 +1004,7 @@ function businessDashboard(tab = "resumen") {
     body += `<div class="finance-hero"><div><h2>Saldo pendiente con JALO</h2><strong>${money(debt(b))}</strong><p>${money(b.monthlyFee)} al mes + 1% de cada cita agendada.<br>Próximo corte: ${next} · Penalización por demora: ${money(b.penalty)}.</p></div><span class="status">${businessState(b)}</span></div><div class="box"><h2>Tus estados de cuenta</h2>${invoiceTable(
       data.invoices.filter((i) => i.business === b.id),
       false,
-    )}<p class="mini-note">Reporta una transferencia o solicita recogida de efectivo. Un reporte queda pendiente hasta que el administrador confirme el cobro.</p></div><div class="box"><h2>Cómo funciona tu ciclo de pago</h2><div class="timeline"><div class="timeline-item"><span class="timeline-dot"></span><div><h4>Fecha de corte</h4><p>Se emite tu mensualidad y la comisión de las citas agendadas durante el período cerrado.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>10 días después</h4><p>Recibes un aviso de deuda. WhatsApp está pendiente de conexión en esta demostración.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>12 días después</h4><p>Tu negocio y enlace dejan de estar disponibles para clientes; se aplica la penalización configurada.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>Al validar tu pago</h4><p>Se conserva el comprobante y tu negocio se reactiva si no hay otros saldos suspendidos.</p></div></div></div></div>`;
+    )}<p class="mini-note">Reporta una transferencia o solicita recogida de efectivo. Un reporte queda pendiente hasta que el administrador confirme el cobro.</p></div><div class="box"><h2>Cómo funciona tu ciclo de pago</h2><div class="timeline"><div class="timeline-item"><span class="timeline-dot"></span><div><h4>Fecha de corte</h4><p>Se emite tu mensualidad y la comisión de las citas agendadas durante el período cerrado.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>10 días después</h4><p>Recibes un aviso de deuda. El aviso de WhatsApp requiere un número autorizado y consentimiento.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>12 días después</h4><p>Tu negocio y enlace dejan de estar disponibles para clientes; se aplica la penalización configurada.</p></div></div><div class="timeline-item"><span class="timeline-dot"></span><div><h4>Al validar tu pago</h4><p>Se conserva el comprobante y tu negocio se reactiva si no hay otros saldos suspendidos.</p></div></div></div></div>`;
   }
   shell(body, "negocio-panel");
   $("#selectbusiness").onchange = (e) => {
@@ -1288,7 +1277,7 @@ function onboarding() {
   modal(
     `<div class="onboarding"><span class="eyebrow">BIENVENIDO A TU CIUDAD</span><h2>Tu próximo lugar<br>empieza aquí.</h2><p class="subtitle">Reserva fácil, guarda tus favoritos y disfruta los beneficios de volver.</p><div class="registration-choice"><button class="choice-button" onclick="registerProfile('cliente')">${icon("user")}<strong>Soy cliente</strong><span>Quiero descubrir y reservar.</span></button><button class="choice-button" onclick="registerProfile('negocio')">${icon("bag")}<strong>Soy negocio</strong><span>Quiero gestionar mi espacio.</span></button></div><button class="secondary full" onclick="continueGuest()">Explorar como invitado</button>${
       data.users.filter((u) => !u.disabled).length
-        ? `<h3 style="font-size:15px;margin-top:24px">Perfiles de prueba guardados</h3>${data.users
+        ? `<h3 style="font-size:15px;margin-top:24px">Cuentas registradas guardados</h3>${data.users
             .filter((u) => !u.disabled)
             .map(
               (u) =>
@@ -1545,7 +1534,7 @@ function contactClient(id) {
   if (a)
     openWhatsApp(
       a.phone,
-      `Hola ${a.name}, te contactamos de ${a.businessName} por tu cita del ${a.date} a las ${a.time}. Mensaje de prueba.`,
+      `Hola ${a.name}, te contactamos de ${a.businessName} por tu cita del ${a.date} a las ${a.time}. `,
     );
 }
 loyalty = function () {
@@ -1558,7 +1547,7 @@ loyalty = function () {
       })
       .join(
         "",
-      )}</div><p class="notice" style="margin-top:25px">Los sellos pertenecen a tu perfil de prueba. Si navegas como invitado, pertenecen a este dispositivo. Solo el negocio puede confirmar una visita o canjear una recompensa.</p>`,
+      )}</div><p class="notice" style="margin-top:25px">Los sellos se vinculan a tu cuenta o a tu acceso de invitado. Solo el negocio puede confirmar una visita o canjear una recompensa.</p>`,
     "fidelidad",
   );
 };
@@ -1629,7 +1618,4 @@ favorite = function (id) {
       : "Eliminado de favoritos",
   );
 };
-runBilling();
-save();
-route();
-if (!data.onboarded) setTimeout(onboarding, 350);
+// El arranque y la sesión se gestionan en cloud.js.

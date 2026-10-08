@@ -99,10 +99,10 @@ export default async function handler(req, res) {
       action = url.searchParams.get("action") || "config";
     if (action === "config")
       return json(res, 200, {
-        mode: db.configured() ? "connected" : "demo",
+        mode: db.configured() ? "connected" : "setup",
         partial: !!process.env.SUPABASE_URL && !db.configured(),
         supabaseUrl: process.env.SUPABASE_URL || null,
-        anonKey: process.env.SUPABASE_ANON_KEY || null,
+        anonKey: db.publicKey() || null,
         pushKey: process.env.VAPID_PUBLIC_KEY || null,
         whatsapp: whatsappConfigured(),
         calendar: !!process.env.GOOGLE_CLIENT_ID,
@@ -594,8 +594,7 @@ export default async function handler(req, res) {
         {
           method: "POST",
           headers: {
-            apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-            Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY,
+            ...db.serviceHeaders(),
             "Content-Type": mime,
           },
           body: file,

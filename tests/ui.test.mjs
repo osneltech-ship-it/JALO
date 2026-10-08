@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import fs from "node:fs";
 import crypto from "node:crypto";
-test("las tres vistas y la activación conectada renderizan sin reasignar constantes", () => {
+test("las tres vistas y la activación conectada renderizan sin reasignar constantes", async () => {
   const storage = new Map(),
     elements = new Map();
   function el(s) {
@@ -58,7 +58,7 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
     setTimeout: () => 0,
     clearTimeout() {},
     setInterval: () => 0,
-    fetch: async () => ({ ok: true, json: async () => ({ mode: "demo" }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ mode: "setup" }) }),
   };
   ctx.window = { addEventListener() {}, scrollTo() {}, open() {} };
   vm.createContext(ctx);
@@ -68,8 +68,16 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
       ctx,
       { filename: file },
     );
+  // Los registros ficticios de una versión anterior nunca entran en esta versión.
+  assert.equal(vm.runInContext("data.businesses.length", ctx), 0);
+  await vm.runInContext("initCloud()", ctx);
+  assert.match(el("#results").innerHTML, /El próximo lugar empieza aquí/);
+  assert.doesNotMatch(el("#app").innerHTML, /role-switch|PROTOTIPO/);
+  await assert.rejects(vm.runInContext("authRequest('signup', {email:'test@example.com'})", ctx), /servicio/);
+  await assert.rejects(vm.runInContext("cloudAPI('book', {})", ctx), /servicio/);
+  vm.runInContext(`data.businesses=[{id:'fixture-only',name:'Negocio de prueba técnica',cat:'Barberías',tag:'T',bg:'#123',fg:'#fff',address:'Centro',description:'Servicio',staff:['Profesional'],services:[{name:'Corte',price:180,duration:30}],goal:6,reward:'Recompensa',phone:'',opened:today(),monthlyFee:499,penalty:50,hours:{open:'09:00',close:'19:00',days:[1,2,3,4,5,6]},gallery:[],approved:true}];`,ctx);
   vm.runInContext(
-    `data.me={id:'u1',guest:false,email:'owner@example.com'};cloudConfig={whatsapp:false,calendar:false};data.currentUser='u1';installCloudOverrides();for(const role of ['cliente','negocio','creador']){data.role=role;data.currentBusiness=data.businesses[0].id;if(role==='creador')for(const tab of ['resumen','cobranza','negocios','usuarios','avisos'])admin(tab);else if(role==='negocio')for(const tab of ['resumen','agenda','imagen','fidelidad','pagos'])businessDashboard(tab);else {home();appointments();loyalty();profile();}};cloudBusinessEditor(data.businesses[0].id);cloudOnboarding();cloudLogin();cloudSignup('cliente');`,
+    `data.me={id:'u1',guest:false,email:'owner@example.com'};cloudConfig={mode:'connected',whatsapp:false,calendar:false};data.currentUser='u1';for(const role of ['cliente','negocio','creador']){data.role=role;data.currentBusiness=data.businesses[0].id;if(role==='creador')for(const tab of ['resumen','cobranza','negocios','usuarios','avisos'])admin(tab);else if(role==='negocio')for(const tab of ['resumen','agenda','imagen','fidelidad','pagos'])businessDashboard(tab);else {home();appointments();loyalty();profile();}};cloudBusinessEditor(data.businesses[0].id);cloudOnboarding();cloudLogin();cloudSignup('cliente');`,
     ctx,
   );
   assert.ok(el("#app").innerHTML.includes("JALO"));

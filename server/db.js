@@ -1,8 +1,15 @@
+// Claves actuales; compatibilidad con proyectos que aún usan claves JWT antiguas.
+export const publicKey = () => process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+export const secretKey = () => process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+export function serviceHeaders() {
+  const key = secretKey();
+  return { apikey: key, ...(key?.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + key }) };
+}
 export function configured() {
   return !!(
     process.env.SUPABASE_URL &&
-    process.env.SUPABASE_ANON_KEY &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+    publicKey() &&
+    secretKey()
   );
 }
 export async function request(
@@ -12,8 +19,7 @@ export async function request(
   const r = await fetch(process.env.SUPABASE_URL + path, {
     method,
     headers: {
-      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY,
+      ...serviceHeaders(),
       "Content-Type": "application/json",
       ...headers,
     },

@@ -51,147 +51,13 @@ const categoryIcon = (c) =>
       : c === "Todos"
         ? "home"
         : "spark";
-const seed = [
-  {
-    id: "distrito-barber",
-    name: "Distrito Barber",
-    cat: "Barberías",
-    tag: "DB",
-    bg: "#172823",
-    fg: "#ddc7a0",
-    address: "Zona Centro · Navojoa",
-    description:
-      "Cortes con carácter. Un espacio para cuidar tu estilo y tomarte un momento para ti.",
-    staff: ["Álex", "Diego"],
-    services: [
-      { name: "Corte de cabello", price: 180, duration: 30 },
-      { name: "Corte + diseño de barba", price: 280, duration: 60 },
-      { name: "Afeitado clásico", price: 150, duration: 30 },
-    ],
-    reward: "Un corte de cortesía",
-    goal: 6,
-    phone: "",
-  },
-  {
-    id: "aura-nail-studio",
-    name: "Aura Nail Studio",
-    cat: "Belleza y uñas",
-    tag: "aura",
-    bg: "#eadfdc",
-    fg: "#6c4646",
-    address: "Zona Norte · Navojoa",
-    description:
-      "Uñas, color y detalles que hablan de ti. Elige tu servicio y reserva un espacio para consentirte.",
-    staff: ["Valeria", "Mariana"],
-    services: [
-      { name: "Manicure con gel", price: 300, duration: 60 },
-      { name: "Uñas acrílicas", price: 480, duration: 90 },
-      { name: "Pedicure", price: 350, duration: 60 },
-    ],
-    reward: "20% en tu próximo manicure",
-    goal: 5,
-    phone: "",
-  },
-  {
-    id: "equilibrio-spa",
-    name: "Equilibrio Spa",
-    cat: "Spa",
-    tag: "eq.",
-    bg: "#dbe8de",
-    fg: "#365a43",
-    address: "Zona Sur · Navojoa",
-    description:
-      "Haz una pausa. Tratamientos pensados para relajarte y recuperar tu bienestar.",
-    staff: ["Sofía"],
-    services: [
-      { name: "Masaje relajante", price: 550, duration: 60 },
-      { name: "Limpieza facial", price: 450, duration: 60 },
-      { name: "Ritual de relajación", price: 850, duration: 90 },
-    ],
-    reward: "15% en un masaje relajante",
-    goal: 5,
-    phone: "",
-  },
-  {
-    id: "norte-barbershop",
-    name: "Norte Barbershop",
-    cat: "Barberías",
-    tag: "N.",
-    bg: "#15191a",
-    fg: "#f2f1ea",
-    address: "Zona Norte · Navojoa",
-    description:
-      "Tu próximo look empieza aquí. Atención personalizada y cortes para cada estilo.",
-    staff: ["Luis", "Marco"],
-    services: [
-      { name: "Corte de cabello", price: 160, duration: 30 },
-      { name: "Corte + barba", price: 250, duration: 60 },
-    ],
-    reward: "Un diseño de barba de cortesía",
-    goal: 6,
-    phone: "",
-  },
-  {
-    id: "lumina-beauty",
-    name: "Lúmina Beauty",
-    cat: "Belleza y uñas",
-    tag: "Lú",
-    bg: "#30323f",
-    fg: "#e7d8f8",
-    address: "Zona Centro · Navojoa",
-    description:
-      "Dale a tu cabello ese cambio que estás buscando. Reserva tiempo para tu mejor versión.",
-    staff: ["Daniela"],
-    services: [
-      { name: "Corte y peinado", price: 280, duration: 60 },
-      { name: "Tratamiento capilar", price: 500, duration: 90 },
-    ],
-    reward: "Un tratamiento con 25% de descuento",
-    goal: 5,
-    phone: "",
-  },
-  {
-    id: "consulta-integral",
-    name: "Consulta Integral",
-    cat: "Consultorios",
-    tag: "ci+",
-    bg: "#dfecea",
-    fg: "#245754",
-    address: "Zona Centro · Navojoa",
-    description:
-      "Agenda tu consulta de forma sencilla. Para una urgencia, acude a los servicios de emergencia.",
-    staff: ["Profesional de ejemplo"],
-    services: [
-      { name: "Consulta general", price: 400, duration: 30 },
-      { name: "Consulta de seguimiento", price: 300, duration: 30 },
-    ],
-    reward: null,
-    goal: 0,
-    phone: "",
-  },
-];
-let data;
-try {
-  data = JSON.parse(localStorage.getItem("jalo-demo-v1"));
-} catch {}
-if (!data || !Array.isArray(data.businesses))
-  data = {
-    businesses: seed,
-    bookings: [],
-    favorites: [],
-    profile: { name: "", phone: "", invites: false },
-    stamps: {},
-    notices: [],
-  };
-let save = () => {
-  try {
-    localStorage.setItem("jalo-demo-v1", JSON.stringify(data));
-    return true;
-  } catch {
-    toast("No se pudo guardar. Revisa el espacio disponible de tu navegador.");
-    return false;
-  }
+// El servidor es la única fuente de negocios, cuentas, reservas y pagos.
+let data = {
+  businesses: [], bookings: [], favorites: [],
+  profile: { name: "", phone: "", invites: false },
+  stamps: {}, notices: [],
 };
+let save = () => false;
 let activeCategory = "Todos",
   query = "",
   onlyFav = false,
@@ -248,7 +114,7 @@ function shell(body, active = "") {
     )
     .join("");
   $("#app").innerHTML =
-    `<div class="layout"><aside class="sidebar"><a class="brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="city">Navojoa, Sonora</div><nav aria-label="Principal">${navHTML}</nav><div class="sidebar-foot"><span class="demo-pill">PROTOTIPO INTERACTIVO</span><div>Tu ciudad.<br>Tu próximo lugar favorito.</div><p class="small">Negocios y precios ficticios.<br>Datos guardados en este dispositivo.</p></div></aside><main class="main"><header class="topbar"><span class="crumb">Navojoa <span style="margin:0 10px">/</span> ${nav.find((n) => n[0] === active)?.[2] || "Tu próximo lugar"}</span><a class="brand mobile-brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="top-actions"><span class="demo-top">Demostración · datos locales</span><button class="icon-button" onclick="notifications()" aria-label="Notificaciones">${icon("bell")}</button><a class="icon-button avatar" href="#/perfil" aria-label="Mi perfil">${data.profile.name ? esc(data.profile.name.slice(0, 1).toUpperCase()) : icon("user")}</a></div></header><div class="content">${body}</div></main><nav class="bottomnav" aria-label="Navegación móvil">${nav.map(([r, i, n]) => `<a href="#/${r}" class="${active === r ? "active" : ""}">${icon(i)}<span>${n.replace("Mis ", "")}</span></a>`).join("")}</nav></div>`;
+    `<div class="layout"><aside class="sidebar"><a class="brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="city">Navojoa, Sonora</div><nav aria-label="Principal">${navHTML}</nav><div class="sidebar-foot"><span class="demo-pill">JALO</span><div>Tu ciudad.<br>Tu próximo lugar favorito.</div><p class="small">Tu ciudad, en un solo lugar.</p></div></aside><main class="main"><header class="topbar"><span class="crumb">Navojoa <span style="margin:0 10px">/</span> ${nav.find((n) => n[0] === active)?.[2] || "Tu próximo lugar"}</span><a class="brand mobile-brand" href="#/"><img class="brand-logo" src="logo-jalo.png" alt="JALO"></a><div class="top-actions"><span class="demo-top">JALO · Navojoa</span><button class="icon-button" onclick="notifications()" aria-label="Notificaciones">${icon("bell")}</button><a class="icon-button avatar" href="#/perfil" aria-label="Mi perfil">${data.profile.name ? esc(data.profile.name.slice(0, 1).toUpperCase()) : icon("user")}</a></div></header><div class="content">${body}</div></main><nav class="bottomnav" aria-label="Navegación móvil">${nav.map(([r, i, n]) => `<a href="#/${r}" class="${active === r ? "active" : ""}">${icon(i)}<span>${n.replace("Mis ", "")}</span></a>`).join("")}</nav></div>`;
 }
 function brandContent(b) {
   return b.logo
@@ -338,7 +204,7 @@ function business(id) {
   if (isBlocked(b)) return blockedBusiness(b);
   trackBusinessView(b);
   shell(
-    `<a class="text-link" href="#/">Volver a explorar</a><div class="detail-banner" style="${brandStyle(b)}">${brandContent(b)}<div><span class="eyebrow" style="color:inherit">${esc(b.cat)} · NEGOCIO DE EJEMPLO</span><h1>${esc(b.name)}</h1><p>${esc(b.description)}</p></div></div><div class="detail-layout"><div class="box"><div class="section-head"><h2>Elige tu servicio</h2><button class="secondary small" onclick="shareBusiness('${id}')">${icon("share")} Compartir</button></div><p class="muted">Selecciona un servicio para ver los horarios disponibles.</p>${b.services.map((s, i) => `<div class="service"><div><h3>${esc(s.name)}</h3><p>${s.duration} min · ${money(s.price)}</p></div><a class="primary" style="background:${esc(b.cat === "Barberías" ? "#183e30" : "#007f5c")}" href="#/reservar/${id}/${i}">Reservar</a></div>`).join("")}</div><div><div class="box"><h2>Planea tu visita</h2><div class="info-line">${icon("pin")} ${esc(b.address)}</div><div class="info-line">${icon("clock")} Lunes a sábado · 9:00–19:00<br>Horario de demostración</div><div class="info-line">${icon("bag")} Pago en efectivo al llegar</div><div class="info-line">${icon("user")} ${esc(b.staff.join(" · "))}</div><p class="notice">Los nombres, ubicaciones y servicios de esta demostración son ficticios. Las citas no llegan a un negocio real.</p></div>${b.reward ? `<div class="loyalty"><span class="eyebrow" style="color:#7ce4b5">TU VISITA CUENTA</span><h3>${esc(b.reward)}</h3><p>Después de ${b.goal} visitas completadas. Cada negocio tiene su propia tarjeta.</p><a href="#/fidelidad" class="text-link" style="color:#7ce4b5">Ver mi tarjeta</a></div>` : ""}</div></div>`,
+    `<a class="text-link" href="#/">Volver a explorar</a><div class="detail-banner" style="${brandStyle(b)}">${brandContent(b)}<div><span class="eyebrow" style="color:inherit">${esc(b.cat)} · RESERVA TU VISITA</span><h1>${esc(b.name)}</h1><p>${esc(b.description)}</p></div></div><div class="detail-layout"><div class="box"><div class="section-head"><h2>Elige tu servicio</h2><button class="secondary small" onclick="shareBusiness('${id}')">${icon("share")} Compartir</button></div><p class="muted">Selecciona un servicio para ver los horarios disponibles.</p>${b.services.map((s, i) => `<div class="service"><div><h3>${esc(s.name)}</h3><p>${s.duration} min · ${money(s.price)}</p></div><a class="primary" style="background:${esc(b.cat === "Barberías" ? "#183e30" : "#007f5c")}" href="#/reservar/${id}/${i}">Reservar</a></div>`).join("")}</div><div><div class="box"><h2>Planea tu visita</h2><div class="info-line">${icon("pin")} ${esc(b.address)}</div><div class="info-line">${icon("clock")} Lunes a sábado · 9:00–19:00<br>Consulta los horarios disponibles</div><div class="info-line">${icon("bag")} Pago en efectivo al llegar</div><div class="info-line">${icon("user")} ${esc(b.staff.join(" · "))}</div><p class="notice">Confirma la dirección y los datos del negocio antes de tu visita.</p></div>${b.reward ? `<div class="loyalty"><span class="eyebrow" style="color:#7ce4b5">TU VISITA CUENTA</span><h3>${esc(b.reward)}</h3><p>Después de ${b.goal} visitas completadas. Cada negocio tiene su propia tarjeta.</p><a href="#/fidelidad" class="text-link" style="color:#7ce4b5">Ver mi tarjeta</a></div>` : ""}</div></div>`,
   );
 }
 async function shareBusiness(id) {
@@ -560,7 +426,7 @@ function simulateInvite() {
       find(a.business)?.cat !== "Consultorios",
   );
   if (!visited)
-    return toast("Completa primero una visita de prueba en Administrar");
+    return toast("Completa primero una visita en Administrar");
   const text = `¡Qué gusto tenerte cerca! En ${visited.businessName} nos encantaría verte de nuevo. ¿Te regalamos un momento para ti?`;
   data.notices.unshift({ title: "Invitación de ejemplo", text });
   save();
@@ -588,7 +454,7 @@ function complete(id) {
   const a = data.bookings.find((x) => x.id === id);
   if (!a || a.status !== "confirmada") return;
   modal(
-    `<h2>Completar visita de prueba</h2><p class="subtitle">Al confirmar, el pago se marcará como realizado en el local y se añadirá un sello si el negocio tiene tarjeta.</p><button class="primary full" onclick="doComplete('${id}')">Marcar como completada y pagada</button>`,
+    `<h2>Completar visita</h2><p class="subtitle">Al confirmar, el pago se marcará como realizado en el local y se añadirá un sello si el negocio tiene tarjeta.</p><button class="primary full" onclick="doComplete('${id}')">Marcar como completada y pagada</button>`,
   );
 }
 function doComplete(id) {
@@ -607,7 +473,7 @@ function redeem(id) {
   const b = find(id);
   if (!b?.reward || (data.stamps[id] || 0) < b.goal) return;
   modal(
-    `<h2>Canjear recompensa</h2><p class="subtitle">${esc(b.reward)} · ${esc(b.name)}. Se descontarán ${b.goal} sellos de la tarjeta de prueba.</p><button class="primary full" onclick="doRedeem('${id}')">Confirmar canje</button>`,
+    `<h2>Canjear recompensa</h2><p class="subtitle">${esc(b.reward)} · ${esc(b.name)}. Se descontarán ${b.goal} sellos de tu tarjeta.</p><button class="primary full" onclick="doRedeem('${id}')">Confirmar canje</button>`,
   );
 }
 function doRedeem(id) {
@@ -784,14 +650,5 @@ async function install() {
   } else
     toast("Usa el menú del navegador: Instalar aplicación o Agregar a inicio");
 }
-window.addEventListener("storage", (e) => {
-  if (e.key === "jalo-demo-v1") {
-    try {
-      const incoming = JSON.parse(e.newValue);
-      if (incoming?.businesses) data = incoming;
-    } catch {}
-    route();
-  }
-});
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

@@ -10,7 +10,8 @@ JALO - INSTALACIÓN RÁPIDA
 Para GitHub, Vercel, Supabase, WhatsApp y calendarios:
 lee README.md (incluido en esta carpeta).
 
-Sin variables Supabase -> DEMOSTRACIÓN.
+Sin variables Supabase -> INTERFAZ OFICIAL, CATÁLOGO VACÍO.
+Las cuentas, reservas y pagos requieren conectar los servicios al final.
 Con Supabase configurado -> CUENTAS Y DATOS COMPARTIDOS.
 
 NO subas .env.local a GitHub.

@@ -10,7 +10,12 @@ let cloudConfig = null,
 try {
   cloudSession = JSON.parse(localStorage.getItem("jalo-auth"));
 } catch {}
+function requireConnected() {
+  if (cloudConfig?.mode !== "connected")
+    throw new Error("El servicio aún no está disponible. Intenta de nuevo más tarde.");
+}
 async function authRequest(path, payload) {
+  requireConnected();
   const redirect = payload.email_redirect_to || payload.redirect_to;
   const url =
     cloudConfig.supabaseUrl +
@@ -64,6 +69,7 @@ function setCloudSession(r) {
   localStorage.setItem("jalo-auth", JSON.stringify(cloudSession));
 }
 async function cloudAPI(action, body = null, params = {}) {
+  requireConnected();
   const token = await accessToken();
   const r = await fetch(
     "/api/index?" + new URLSearchParams({ action, ...params }),
@@ -146,29 +152,28 @@ function cloudError(e) {
   toast(e.message || "No pudimos completar la operación");
 }
 async function initCloud() {
+  data.me = { id: browserId, guest: true, role: "cliente" };
+  data.currentUser = null;
+  data.onboarded = true;
+  cloudConfig = { mode: "setup", whatsapp: false, calendar: false };
+  installCloudOverrides();
   try {
-    const r = await fetch("/api/index?action=config");
-    if (!r.ok) return;
+    const r = await fetch("/api/index?action=config", { cache: "no-store" });
+    if (!r.ok) throw new Error("Servicio no disponible");
     cloudConfig = await r.json();
     if (cloudConfig.mode !== "connected") {
-      if (cloudConfig.partial)
-        toast("Configuración incompleta: se abrió la demostración");
+      route();
       return;
     }
-    cloudReady = true;
-    closeModal();
     const hash = new URLSearchParams(location.hash.slice(1));
     const recovery = hash.get("type") === "recovery";
     if (hash.get("access_token")) {
-      setCloudSession({
-        access_token: hash.get("access_token"),
-        refresh_token: hash.get("refresh_token"),
-        expires_in: Number(hash.get("expires_in")),
-      });
+      setCloudSession({ access_token: hash.get("access_token"),
+        refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) });
       history.replaceState(null, "", location.pathname + "#/");
     }
-    installCloudOverrides();
     await refreshCloud();
+    cloudReady = true;
     if (recovery) changePassword();
     else if (!cloudSession && !sessionStorage.getItem("jalo-welcome")) {
       sessionStorage.setItem("jalo-welcome", "1");
@@ -176,10 +181,10 @@ async function initCloud() {
     }
     startCloudHeartbeat();
   } catch (e) {
-    if (cloudReady) {
-      $("#app").innerHTML =
-        `<main style="max-width:650px;margin:60px auto;padding:25px"><img src="logo-jalo.png" alt="JALO" style="width:180px"><h1>No pudimos conectar JALO</h1><p>${esc(e.message)}</p><p>Revisa las variables de entorno y ejecuta database/01_schema.sql en Supabase. Esta pantalla no cambia al modo demostración para evitar confundir datos reales con datos locales.</p><button class="primary" onclick="location.reload()">Reintentar</button></main>`;
-    }
+    cloudReady = false;
+    cloudConfig = { mode: "setup", whatsapp: false, calendar: false };
+    route();
+    toast("No pudimos conectar con el servicio. Puedes volver a intentarlo más tarde.");
   }
 }
 function installCloudOverrides() {
@@ -223,16 +228,23 @@ function installCloudOverrides() {
   shell = function (body, active = "") {
     localShell(body, active);
     $(".role-switch")?.remove();
-    $(".demo-pill").textContent = "JALO · CONECTADO";
+    $(".demo-pill").textContent = "JALO";
     $(".sidebar-foot").innerHTML =
       `<span class="demo-pill">JALO · ${esc(data.role.toUpperCase())}</span><p>${esc(data.me.guest ? "Explorando como invitado" : data.me.email || data.profile.name)}</p><button class="text-link" onclick="${data.me.guest ? "onboarding()" : "logoutCloud()"}">${data.me.guest ? "Crear cuenta / entrar" : "Cerrar sesión"}</button>`;
     $(".prototype-strip").innerHTML =
-      '<span>JALO · datos compartidos · America/Hermosillo</span><button class="text-link" onclick="integrationStatus()">Conexiones</button>';
+      '<span>Hecho para Navojoa · JALO</span>';
     if (data.role === "negocio" && !data.businesses.length)
       $(".content").insertAdjacentHTML(
         "afterbegin",
         '<div class="box"><h2>Aún no tienes un negocio</h2><button class="primary" onclick="cloudBusinessEditor()">Registrar mi negocio</button></div>',
       );
+  };
+  const localResults = results;
+  results = function () {
+    localResults();
+    if (!data.businesses.length && !onlyFav) {
+      $("#results").innerHTML = `<div class="launch-empty"><div class="launch-icon">${icon("bag")}</div><span class="eyebrow">TU CIUDAD, EN UN SOLO LUGAR</span><h2>El próximo lugar empieza aquí.</h2><p>Los negocios publicados aparecerán en este espacio. Descubre sus servicios, elige tu horario y paga al llegar.</p><div class="launch-actions"><button class="primary" onclick="cloudSignup('negocio')">Registrar mi negocio ${icon("plus")}</button><button class="secondary" onclick="cloudSignup('cliente')">Crear mi cuenta</button></div>${cloudConfig?.mode !== "connected" ? '<p class="service-note">Estamos preparando el servicio. Las cuentas y reservas estarán disponibles al completar la conexión.</p>' : ''}</div>`;
+    }
   };
   const localAdmin = admin;
   admin = function (tab = "resumen") {
@@ -605,7 +617,7 @@ function installCloudOverrides() {
   };
   integrationStatus = () =>
     modal(
-      `<h2 style="margin-top:20px">Conexiones de JALO</h2><div class="invoice-row"><span>Base de datos y autenticación</span><strong>Conectadas</strong></div><div class="invoice-row"><span>WhatsApp Business</span><strong>${cloudConfig.whatsapp ? "Configurado" : "Pendiente"}</strong></div><div class="invoice-row"><span>Notificaciones push</span><strong>${cloudConfig.pushKey ? "Configuradas" : "Pendientes"}</strong></div><div class="invoice-row"><span>Google OAuth</span><strong>${cloudConfig.calendar ? "Configurado" : "Pendiente"}</strong></div><p class="notice">Configurar las claves no verifica permisos o plantillas de proveedores. Revisa los resultados de envíos en Creador → Avisos y la tarea programada en Supabase.</p>`,
+      `<h2 style="margin-top:20px">Conexiones de JALO</h2><div class="invoice-row"><span>Base de datos y autenticación</span><strong>${cloudConfig.mode === "connected" ? "Conectadas" : "Pendientes"}</strong></div><div class="invoice-row"><span>WhatsApp Business</span><strong>${cloudConfig.whatsapp ? "Configurado" : "Pendiente"}</strong></div><div class="invoice-row"><span>Notificaciones push</span><strong>${cloudConfig.pushKey ? "Configuradas" : "Pendientes"}</strong></div><div class="invoice-row"><span>Google OAuth</span><strong>${cloudConfig.calendar ? "Configurado" : "Pendiente"}</strong></div><p class="notice">Configurar las claves no verifica permisos o plantillas de proveedores. Revisa los resultados de envíos en Creador → Avisos y la tarea programada en Supabase.</p>`,
     );
   const oldLoyalty = loyalty;
   loyalty = function () {
