@@ -2509,3 +2509,676 @@
     font-size: 23px;
   }
 }
+
+/* Imagen de fondo exclusiva de la pantalla del cliente */
+
+.client-layout {
+  background-color: #063c2d;
+
+  background-image:
+    linear-gradient(
+      rgba(5, 40, 29, 0.12),
+      rgba(5, 40, 29, 0.22)
+    ),
+    url("./fondo-cliente.jpg");
+
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Permite ver el fondo detrás del contenido */
+.client-layout .client-main,
+.client-layout .client-content {
+  background: transparent;
+}
+
+/* Las tarjetas conservan un fondo legible */
+.client-layout .market-card,
+.client-layout .account-card,
+.client-layout .receipt-card,
+.client-layout .appointment-card,
+.client-layout .support-card {
+  background-color: #fff;
+}
+
+/* Títulos sobre el fondo */
+.client-layout .market-section-head h2 {
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.client-layout .market-section-head > span {
+  background: #fff;
+  color: #45634e;
+}
+
+/* Nombres de las categorías sobre el fondo */
+.client-layout .market-categories button,
+.client-layout .market-categories button.selected {
+  color: #fff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+}
+
+/* =========================================================
+   JALO · Unificación visual
+   Cliente: esmeralda, blanco cálido y detalles dorados
+   ========================================================= */
+
+.client-layout {
+  --jade: #008c68;
+  --deep: #082e25;
+  --gold: #c2a363;
+  --ink: #17352c;
+  --muted: #657c71;
+  --line: #dfe9e2;
+  --surface: #fffefa;
+
+  background-color: #083c2e;
+  background-image:
+    linear-gradient(
+      145deg,
+      rgba(3, 31, 23, .48),
+      rgba(5, 58, 41, .32)
+    ),
+    url("./fondo-cliente.jpg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+
+  color: var(--ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.client-layout .client-main,
+.client-layout .client-content {
+  background: transparent;
+}
+
+/* Encabezado y navegación */
+
+.client-layout .client-top {
+  border-bottom: 1px solid rgba(194, 163, 99, .22);
+  background: rgba(255, 254, 250, .97);
+  box-shadow: 0 3px 18px rgba(0, 25, 16, .08);
+}
+
+.client-layout .client-sidebar {
+  border-right: 1px solid #e5e8db;
+  background: #fffefa;
+}
+
+.client-layout .client-sidebar nav a.selected {
+  background: #e7f3ed;
+  color: #007b59;
+  box-shadow: inset 3px 0 #008c68;
+}
+
+.client-layout .client-top-actions button {
+  border-color: #dce8df;
+  background: #f0f6f0;
+  color: #146047;
+}
+
+.client-layout .client-top-actions button:hover {
+  background: #e1efe5;
+}
+
+.client-layout .notification-dot {
+  background: #c2a363;
+}
+
+.client-layout .client-city {
+  color: #365d4b;
+}
+
+/* Botones: una jerarquía consistente */
+
+.client-layout .primary {
+  min-height: 44px;
+  border: 1px solid #00815f;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #009773, #007955);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: 0 4px 12px rgba(0, 118, 81, .15);
+  transition:
+    background .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+
+.client-layout .secondary {
+  min-height: 44px;
+  border: 1px solid #d3e3d7;
+  border-radius: 12px;
+  background: #fffefa;
+  color: #176044;
+  font-size: 13px;
+}
+
+.client-layout .text-link {
+  color: #00815f;
+}
+
+.client-layout button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.client-layout a:focus-visible,
+.client-layout button:focus-visible,
+.client-layout input:focus-visible,
+.client-layout select:focus-visible,
+.client-layout textarea:focus-visible {
+  outline: 3px solid #bfa264;
+  outline-offset: 3px;
+}
+
+/* Buscador: el punto de entrada principal */
+
+.client-layout .market-search {
+  min-height: 52px;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 16px;
+  background: #fffefa;
+  box-shadow: 0 7px 22px rgba(0, 25, 15, .14);
+  color: #548570;
+}
+
+.client-layout .market-search:focus-within {
+  border-color: #d6bd83;
+  box-shadow:
+    0 0 0 3px rgba(214, 189, 131, .25),
+    0 7px 22px rgba(0, 25, 15, .14);
+}
+
+.client-layout .market-search input {
+  color: #173e2e;
+}
+
+.client-layout .market-search input::placeholder {
+  color: #84938a;
+}
+
+.client-layout .market-search button {
+  border-radius: 11px;
+  background: #008c68;
+}
+
+/* Banner: acompaña el fondo sin competir con él */
+
+.client-layout .market-welcome {
+  border: 1px solid rgba(211, 184, 124, .34);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(194, 163, 99, .15),
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      rgba(5, 39, 29, .96),
+      rgba(9, 92, 64, .93)
+    );
+  box-shadow: 0 10px 28px rgba(0, 22, 14, .17);
+}
+
+.client-layout .market-welcome .eyebrow {
+  color: #dcc58e;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.client-layout .market-welcome h1 {
+  color: #fffefa;
+  font-weight: 650;
+  letter-spacing: -.8px;
+}
+
+.client-layout .market-welcome p {
+  color: #d2e5d7;
+}
+
+.client-layout .welcome-symbol {
+  border-color: rgba(210, 185, 127, .3);
+  background: rgba(255, 255, 255, .06);
+  color: #e2c98b;
+}
+
+/* Categorías: legibles sobre la imagen */
+
+.client-layout .market-categories {
+  padding-top: 5px;
+  padding-bottom: 12px;
+}
+
+.client-layout .market-categories button {
+  color: #f5f4e9;
+  font-weight: 550;
+  text-shadow: 0 1px 5px rgba(0, 20, 12, .5);
+}
+
+.client-layout .market-categories button svg {
+  border: 1px solid rgba(235, 237, 213, .7);
+  background: #fffefa;
+  color: #287755;
+  box-shadow: 0 5px 12px rgba(0, 25, 15, .12);
+}
+
+.client-layout .market-categories button.selected {
+  color: #f4deb0;
+}
+
+.client-layout .market-categories button.selected svg {
+  border-color: #d2b779;
+  background: #093f2e;
+  color: #e6cc92;
+  box-shadow:
+    0 0 0 3px rgba(209, 184, 124, .12),
+    0 5px 12px rgba(0, 25, 15, .12);
+}
+
+/* Filtros */
+
+.client-layout .filter-toggle,
+.client-layout .market-filter-top select {
+  border-color: rgba(255, 255, 255, .8);
+  background-color: #fffefa;
+  color: #38694f;
+  box-shadow: 0 2px 7px rgba(0, 25, 15, .06);
+}
+
+.client-layout .advanced-filters {
+  border-color: #e0e7d9;
+  background: #fffefa;
+  box-shadow: 0 6px 18px rgba(0, 25, 15, .1);
+}
+
+.client-layout .market-section-head h2 {
+  color: #fffefa;
+  font-size: 20px;
+  font-weight: 650;
+  text-shadow: 0 2px 8px rgba(0, 20, 12, .35);
+}
+
+.client-layout .market-section-head > span {
+  border: 1px solid rgba(229, 208, 161, .28);
+  border-radius: 9px;
+  background: rgba(5, 39, 28, .8);
+  color: #e4d4ad;
+}
+
+/* Tarjetas de negocios */
+
+.client-layout .market-card {
+  border: 1px solid #e8eadf;
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 7px 20px rgba(0, 26, 15, .12);
+}
+
+.client-layout .market-cover {
+  aspect-ratio: 1.4;
+}
+
+.client-layout .market-cover > img {
+  border-radius: 17px 17px 0 0;
+}
+
+.client-layout .market-logo {
+  border-color: #fffefa;
+  background: #edf4e9;
+  color: #245c3e;
+  box-shadow: 0 3px 9px rgba(15, 45, 25, .15);
+}
+
+.client-layout .market-info {
+  padding-top: 30px;
+}
+
+.client-layout .market-category {
+  color: #8a7952;
+  font-size: 9px;
+  letter-spacing: .5px;
+}
+
+.client-layout .market-name {
+  color: #193f2d;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.client-layout .market-info p {
+  color: #718173;
+  font-size: 11px;
+}
+
+.client-layout .market-price {
+  color: #7b8979;
+}
+
+.client-layout .market-price strong {
+  color: #005d40;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.client-layout .market-tags span {
+  border: 1px solid #eadfbd;
+  background: #faf4e2;
+  color: #947534;
+}
+
+.client-layout .market-tags .open-tag {
+  border-color: #d1e9d7;
+  background: #eaf7ed;
+  color: #277847;
+}
+
+.client-layout .market-guest {
+  border-top-color: #e7ecdf;
+  color: #637c62;
+}
+
+/* Fidelidad promocional */
+
+.client-layout .reward-teaser {
+  border: 1px solid #d7bf88;
+  background: linear-gradient(120deg, #fffbef, #f1e8cf);
+  box-shadow: 0 7px 18px rgba(0, 25, 15, .1);
+}
+
+.client-layout .reward-teaser strong {
+  color: #66502b;
+}
+
+.client-layout .reward-teaser p {
+  color: #8d7950;
+}
+
+.client-layout .reward-teaser > svg {
+  background: #fff9e9;
+  color: #aa8845;
+}
+
+/* Pantallas personales */
+
+.client-layout .client-page-heading {
+  border: 1px solid rgba(211, 184, 124, .32);
+  background:
+    radial-gradient(
+      circle at 95% 0,
+      rgba(191, 164, 104, .13),
+      transparent 50%
+    ),
+    linear-gradient(120deg, #123e2c, #0a6042);
+  box-shadow: 0 7px 20px rgba(0, 25, 15, .12);
+}
+
+.client-layout .client-page-heading .eyebrow {
+  color: #dfc78f;
+}
+
+.client-layout .client-page-heading h1 {
+  color: #fffefa;
+}
+
+.client-layout .client-page-heading p {
+  color: #d0e1d2;
+}
+
+.client-layout .account-card,
+.client-layout .receipt-card,
+.client-layout .appointment-card,
+.client-layout .support-card,
+.client-layout .detail-layout .box {
+  border: 1px solid #e6eadf;
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 7px 20px rgba(0, 25, 15, .1);
+}
+
+/* Perfil: identidad clara y formularios limpios */
+
+.client-layout .profile-identity {
+  border-bottom-color: #dce7d6;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgba(195, 171, 110, .12),
+      transparent 55%
+    ),
+    linear-gradient(110deg, #eaf3e4, #fafbf3);
+}
+
+.client-layout .profile-identity h2 {
+  color: #244c32;
+}
+
+.client-layout .profile-identity p {
+  color: #6f846c;
+}
+
+.client-layout .profile-photo {
+  border-color: #fffefa;
+  background: #dcecd5;
+  color: #398157;
+}
+
+.client-layout .account-card h2 {
+  color: #214c35;
+}
+
+.client-layout .account-card form label {
+  color: #58745e;
+}
+
+.client-layout .account-card input:not([type="checkbox"]):not([type="file"]),
+.client-layout .account-card select,
+.client-layout .account-card textarea,
+.client-layout .advanced-filters input {
+  border-color: #dae6d6;
+  background: #f7faf3;
+  color: #214d34;
+}
+
+.client-layout .account-card input:focus,
+.client-layout .account-card select:focus,
+.client-layout .account-card textarea:focus {
+  border-color: #69aa81;
+  background: #fff;
+}
+
+.client-layout .account-card .inline-check {
+  border-color: #dde7d3;
+  background: #f1f6e9;
+  color: #637853;
+}
+
+.client-layout .account-shortcuts a,
+.client-layout .account-shortcuts button {
+  border-bottom-color: #e8eee1;
+  color: #3e6949;
+}
+
+.client-layout .account-shortcuts svg {
+  background: #e7f1e1;
+  color: #3f8051;
+}
+
+/* Ofertas, beneficios y comprobantes */
+
+.client-layout .offer-card {
+  border-color: #e5d8b6;
+  background: linear-gradient(145deg, #fffbef, #fffefa);
+  box-shadow: 0 7px 20px rgba(0, 25, 15, .1);
+}
+
+.client-layout .offer-discount {
+  border-color: #d9bf83;
+  background: #f5e7c5;
+  color: #876524;
+}
+
+.client-layout .offer-card h2 {
+  color: #305237;
+}
+
+.client-layout .customer-loyalty {
+  border-color: #c7dcb9;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgba(195, 174, 100, .16),
+      transparent 60%
+    ),
+    linear-gradient(120deg, #edf5e5, #e0edd3);
+  box-shadow: 0 7px 20px rgba(0, 25, 15, .1);
+}
+
+.client-layout .loyalty-stamps span.filled {
+  border-color: #287b4c;
+  background: #287b4c;
+}
+
+.client-layout .receipt-total {
+  color: #006b47;
+}
+
+.client-layout .receipt-filters {
+  border-color: #e2e7d8;
+  background: #fffefa;
+}
+
+.client-layout .report-item {
+  border-color: #e1e8d9;
+  background: #f7faf2;
+}
+
+/* Soporte y estados vacíos */
+
+.client-layout .support-card .support-links a {
+  border-color: #dbe7d4;
+  background: #f0f6e9;
+  color: #356c47;
+}
+
+.client-layout .client-empty {
+  border: 1px solid rgba(239, 235, 214, .85);
+  background: #fffefa;
+  box-shadow: 0 7px 20px rgba(0, 25, 15, .1);
+}
+
+.client-layout .client-empty h3 {
+  color: #305c3e;
+}
+
+.client-layout .client-empty p {
+  color: #75856e;
+}
+
+/* Navegación inferior */
+
+.client-layout .client-bottom {
+  border-top-color: #dce6d6;
+  background: rgba(255, 254, 250, .98);
+  box-shadow: 0 -5px 20px rgba(0, 25, 15, .1);
+}
+
+.client-layout .client-bottom a {
+  color: #778b71;
+}
+
+.client-layout .client-bottom a.selected {
+  background: #e4f0dc;
+  color: #147849;
+}
+
+/* Interacciones: discretas y rápidas */
+
+@media (hover: hover) and (pointer: fine) {
+  .client-layout .primary:hover {
+    background: linear-gradient(135deg, #00a27b, #00734f);
+    box-shadow: 0 6px 16px rgba(0, 118, 81, .22);
+  }
+
+  .client-layout .market-card:hover {
+    border-color: #d6bf87;
+    box-shadow: 0 13px 28px rgba(0, 25, 15, .2);
+    transform: translateY(-4px);
+  }
+
+  .client-layout .support-card .support-links a:hover {
+    border-color: #91b68a;
+    background: #e7f1df;
+  }
+}
+
+.client-layout .primary:active,
+.client-layout .secondary:active {
+  transform: scale(.98);
+}
+
+/* Ajustes para teléfono */
+
+@media (max-width: 800px) {
+  .client-layout .market-section-head h2 {
+    font-size: 18px;
+  }
+
+  .client-layout .market-name {
+    font-size: 13px;
+  }
+
+  .client-layout .market-price strong {
+    font-size: 21px;
+  }
+
+  .client-layout .market-info {
+    padding: 27px 12px 14px;
+  }
+
+  .client-layout .market-info p {
+    font-size: 10px;
+  }
+
+  .client-layout .market-welcome {
+    border-radius: 18px;
+  }
+
+  .client-layout .market-card,
+  .client-layout .account-card,
+  .client-layout .receipt-card,
+  .client-layout .appointment-card {
+    border-radius: 16px;
+  }
+
+  .client-layout .market-cover > img {
+    border-radius: 15px 15px 0 0;
+  }
+
+  /* Evita el zoom automático al escribir en iPhone. */
+  .client-layout .market-search input,
+  .client-layout .account-card input:not([type="checkbox"]):not([type="file"]),
+  .client-layout .account-card select,
+  .client-layout .account-card textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-layout *,
+  .client-layout *::before,
+  .client-layout *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
