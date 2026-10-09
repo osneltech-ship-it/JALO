@@ -4378,7 +4378,7 @@
       rgba(3, 31, 23, .25),
       rgba(5, 58, 41, .2)
     ),
-    url("/fondo-cliente.webp?v=3") center / cover no-repeat,
+    url("/fondo-cliente.jpg?v=3") center / cover no-repeat,
     #083c2e;
 }
 
