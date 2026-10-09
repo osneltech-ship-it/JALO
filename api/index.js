@@ -154,6 +154,56 @@ export default async function handler(req, res) {
         return json(res, 415, { error: "Usa application/json" });
     }
    let body = req.method === "GET" ? {} : await readBody(req);
+   // Una cuenta pendiente no recibe negocios ni información operativa.
+if (a?.business_pending) {
+  if (action === "bootstrap") {
+    const pending = await db.one(
+      "business_applications",
+      "account_user=eq." + a.id
+    );
+
+    return json(res, 200, {
+      me: {
+        id: a.id,
+        role: "negocio",
+        guest: false,
+        name: a.name,
+        phone: a.phone,
+        firstName: "",
+        lastName: "",
+        gender: a.gender,
+        colony: a.colony,
+        invites: false,
+      },
+      businessPending: true,
+      pendingApplication: {
+        name: pending?.business_name || a.name,
+        status: pending?.status || "pendiente",
+      },
+      businesses: [],
+      publicBusinesses: [],
+      bookings: [],
+      invoices: [],
+      users: [],
+      favorites: [],
+      offers: [],
+      receipts: [],
+      reports: [],
+      notices: [],
+      reminders: [],
+      loyaltyBalances: {},
+      analytics: { sessions: [], views: [] },
+      settings: { commission: 1 },
+    });
+  }
+
+  if (action !== "biz-activate") {
+    return json(res, 403, {
+      error:
+        "Tu cuenta está pendiente de activación. Solo puedes introducir tu código.",
+    });
+  }
+}
     if (action === "bootstrap") {
       await db.rpc("jalo_billing");
       const all = await db.list("businesses", "order=created_at.asc"),

@@ -152,30 +152,111 @@ export async function businessWorkflow(
   /* Solicitud pública: todavía no crea una cuenta */
 
   if (action === "biz-apply") {
-    await publicLimit(visitor);
+  if (a) {
+    fail("Cierra sesión antes de registrar otra cuenta");
+  }
 
-    const name = text(body.name, 100);
-    const reference = text(body.reference, 250);
-    const contactPhone = phone(body.phone);
+  await publicLimit(visitor);
 
-    if (name.length < 2 || reference.length < 8) {
-      fail("Completa el nombre y la dirección de referencia");
-    }
+  const name = text(body.name, 100);
+  const reference = text(body.reference, 250);
+  const digits = String(body.phone || "").replace(/\D/g, "");
+  const password = String(body.password || "");
 
-    const [r] = await db.insert("business_applications", {
-      visitor_id: visitor,
-      business_name: name,
-      phone: contactPhone,
-      reference_address: reference,
+  if (name.length < 2 || reference.length < 8) {
+    fail("Completa el nombre y la dirección de referencia");
+  }
+
+  if (!/^\d{10}$/.test(digits)) {
+    fail("Escribe tu teléfono de 10 dígitos, sin código de país");
+  }
+
+  if (password.length < 12 || password.length > 128) {
+    fail("La contraseña debe tener entre 12 y 128 caracteres");
+  }
+
+  if (password !== String(body.repeat || "")) {
+    fail("Las contraseñas no coinciden");
+  }
+
+  // Identificador interno para Supabase.
+  // El negocio inicia sesión con su teléfono.
+  const email = `negocio.${digits}@business.jalo.invalid`;
+  const contactPhone = "52" + digits;
+
+  let authUser;
+
+  try {
+    const created = await db.request("/auth/v1/admin/users", {
+      method: "POST",
+      body: {
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { name },
+      },
     });
 
-    await notifyAdmins(
-      "Nuevo negocio por considerar",
-      `${name}. Teléfono: ${contactPhone}. Referencia: ${reference}`,
+    authUser = created.user || created;
+  } catch (error) {
+    if (error.status === 409 || error.status === 422) {
+      fail(
+        "No se pudo registrar este teléfono. Si ya tienes cuenta, inicia sesión."
+      );
+    }
+
+    throw error;
+  }
+
+  if (!authUser?.id) {
+    fail("No se pudo confirmar la creación de la cuenta", 503);
+  }
+
+  let applicationId;
+
+  try {
+    applicationId = await db.rpc("jalo_register_pending_business", {
+      p_user: authUser.id,
+      p_visitor: visitor,
+      p_name: name,
+      p_phone: contactPhone,
+      p_reference: reference,
+    });
+  } catch (error) {
+    // Comprueba si la operación terminó antes de un error de red.
+    const existing = await db.one(
+      "business_applications",
+      "account_user=eq." + authUser.id
     );
 
-    return { ok: true, id: r.id };
+    if (existing) {
+      applicationId = existing.id;
+    } else {
+      // Retira la cuenta incompleta para permitir otro intento.
+      await db.request("/auth/v1/admin/users/" + authUser.id, {
+        method: "DELETE",
+      });
+
+      throw error;
+    }
   }
+
+  // Una falla en la notificación no invalida una cuenta ya creada.
+  try {
+    await notifyAdmins(
+      "Nuevo negocio por considerar",
+      `${name}. Teléfono: ${contactPhone}. Referencia: ${reference}`
+    );
+  } catch (error) {
+    console.error("No se pudo notificar la solicitud", applicationId);
+  }
+
+  return {
+    ok: true,
+    id: applicationId,
+    loginEmail: email,
+  };
+}
 
   /* Consulta de contrato mediante enlace privado */
 
@@ -251,101 +332,38 @@ export async function businessWorkflow(
   /* Activación: código + correo + contraseña */
 
   if (action === "biz-activate") {
-    const code = text(body.code, 100).toUpperCase();
-    const email = text(body.email, 200).toLowerCase();
-    const password = String(body.password || "");
+  user(a);
 
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      password.length < 12 ||
-      password !== body.repeat
-    ) {
-      fail("Revisa el correo y las contraseñas");
-    }
-
-    const lock = crypto.randomUUID();
-
-    const rows = await db.patch(
-      "business_applications",
-      "activation_hash=eq." + hash(code) +
-      "&status=eq.aprobada" +
-      "&activated_user=is.null" +
-      "&activation_lock=is.null" +
-      "&activation_expires_at=gt." +
-      enc(new Date().toISOString()),
-      {
-        activation_lock: lock,
-        activation_locked_at: new Date().toISOString(),
-      },
-    );
-
-    const r = rows[0];
-
-    if (!r) {
-      fail("Código inválido, vencido o ya utilizado");
-    }
-
-    let authUser = null;
-
-    try {
-      authUser = await db.request("/auth/v1/admin/users", {
-        method: "POST",
-        body: {
-          email,
-          password,
-          email_confirm: true,
-          user_metadata: {
-            name: r.business_name,
-          },
-        },
-      });
-
-      await db.rpc("jalo_activate_business", {
-        p_application: r.id,
-        p_lock: lock,
-        p_user: authUser.id,
-        p_email: email,
-      });
-
-      await notifyAdmins(
-        "Cuenta de negocio activada",
-        `${r.business_name} activó su acceso.`,
-        r.business_id,
-      );
-
-      return { ok: true };
-    } catch (error) {
-      if (!authUser) {
-        await db.patch(
-          "business_applications",
-          "id=eq." + r.id + "&activation_lock=eq." + lock,
-          {
-            activation_lock: null,
-            activation_locked_at: null,
-          },
-        );
-      } else {
-        // No borramos una cuenta si hubo incertidumbre
-        // después de crearla. El administrador puede
-        // terminar la vinculación por UUID.
-        await db.insert("audit", {
-          action: "activacion_requiere_revision",
-          entity_id: r.id,
-          details: {
-            user: authUser.id,
-            business: r.business_id,
-            lock,
-          },
-        }).catch(() => {});
-      }
-
-      fail(
-        authUser
-          ? "La cuenta requiere revisión del administrador antes de entrar."
-          : "No se pudo crear la cuenta. Usa un correo que no tenga otra cuenta JALO.",
-      );
-    }
+  if (a.role !== "negocio" || !a.business_pending) {
+    fail("Esta cuenta no está pendiente de activación", 403);
   }
+
+  const code = text(body.code, 100).trim().toUpperCase();
+
+  if (!/^JALO-[A-F0-9]{32}$/.test(code)) {
+    fail("Revisa el código de activación");
+  }
+
+  const businessId = await db.rpc(
+    "jalo_activate_pending_business",
+    {
+      p_user: a.id,
+      p_code_hash: hash(code),
+    }
+  );
+
+  try {
+    await notifyAdmins(
+      "Cuenta de negocio activada",
+      `${a.name} activó su acceso.`,
+      businessId
+    );
+  } catch {
+    console.error("No se pudo notificar la activación", businessId);
+  }
+
+  return { ok: true, businessId };
+}
 
   /* Panel del administrador */
 
@@ -529,7 +547,14 @@ export async function businessWorkflow(
       gallery: [],
     });
 
-    await db.upsert("businesses", {
+    const existingBusiness = await db.one(
+  "businesses",
+  "id=eq." + enc(businessId)
+);
+
+if (!existingBusiness) {
+  try {
+    await db.insert("businesses", {
       id: businessId,
       body: b,
       owner_id: null,
@@ -538,6 +563,10 @@ export async function businessWorkflow(
       monthly_cents: r.monthly_total_cents,
       penalty_cents: 5000,
     });
+  } catch (error) {
+    if (error.code !== "23505") throw error;
+  }
+}
 
     const opening = await db.one(
       "business_charges",

@@ -245,7 +245,8 @@ function installCloudOverrides() {
   results = function () {
     localResults();
     if (!data.businesses.length && !onlyFav) {
-      $("#results").innerHTML = `<div class="launch-empty"><div class="launch-icon">${icon("bag")}</div><span class="eyebrow">TU CIUDAD, EN UN SOLO LUGAR</span><h2>El próximo lugar empieza aquí.</h2><p>Los negocios publicados aparecerán en este espacio. Descubre sus servicios, elige tu horario y paga al llegar.</p><div class="launch-actions"><button class="primary" onclick="cloudSignup('negocio')">Registrar mi negocio ${icon("plus")}</button><button class="secondary" onclick="cloudSignup('cliente')">Crear mi cuenta</button></div>${cloudConfig?.mode !== "connected" ? '<p class="service-note">Estamos preparando el servicio. Las cuentas y reservas estarán disponibles al completar la conexión.</p>' : ''}</div>`;
+      $("#results").innerHTML = `<div class="launch-empty"><div class="launch-icon">${icon("bag")}</div><span class="eyebrow">TU CIUDAD, EN UN SOLO LUGAR</span><h2>El próximo lugar empieza aquí.</h2><p>Los negocios publicados aparecerán en este espacio. Descubre sus servicios, elige tu horario y paga al llegar.</p><div class="launch-actions">
+      <button class="secondary" onclick="cloudSignup('cliente')">Crear mi cuenta</button></div>${cloudConfig?.mode !== "connected" ? '<p class="service-note">Estamos preparando el servicio. Las cuentas y reservas estarán disponibles al completar la conexión.</p>' : ''}</div>`;
     }
   };
   const localAdmin = admin;
@@ -660,42 +661,114 @@ function cloudOnboarding() {
     `<h2 style="margin-top:18px">Bienvenido a JALO</h2><p class="subtitle">Tu ciudad. Tus negocios. Tu próximo lugar.</p><div class="registration-choice"><button class="choice-button" onclick="cloudSignup('cliente')">${icon("user")}<strong>Soy cliente</strong><span>Crear mi cuenta.</span></button><button class="choice-button" onclick="cloudSignup('negocio')">${icon("bag")}<strong>Soy negocio</strong><span>Registrar mi cuenta y negocio.</span></button></div><button class="primary full" onclick="cloudLogin()">Ya tengo cuenta</button><button class="secondary full" style="margin-top:10px" onclick="continueGuest()">Continuar como invitado</button>`,
   );
 }
+
 function cloudLogin() {
-  modal(
-    `<h2 style="margin-top:18px">Entrar a JALO</h2><form id="cloudlogin"><label for="email">Correo</label><input id="email" type="email" required autocomplete="email"><label for="password">Contraseña</label><input id="password" type="password" required autocomplete="current-password"><button class="primary full" style="margin-top:22px">Entrar</button><button class="text-link" type="button" onclick="resetPassword()">Olvidé mi contraseña</button></form>`,
-  );
-  $("#cloudlogin").onsubmit = async (e) => {
-    e.preventDefault();
-    e.submitter.disabled = true;
+  modal(`
+    <h2 style="margin-top:18px">Entrar a JALO</h2>
+
+    <form id="cloudlogin">
+      <label for="email">Correo o teléfono del negocio</label>
+      <input
+        id="email"
+        type="text"
+        required
+        autocomplete="username"
+        placeholder="Tu correo o teléfono de 10 dígitos"
+      >
+
+      ${wfPasswordField(
+        "password",
+        "Contraseña",
+        "current-password"
+      )}
+
+      <button
+        class="primary full"
+        type="submit"
+        style="margin-top:22px"
+      >
+        Iniciar sesión
+      </button>
+
+      <button
+        class="text-link"
+        type="button"
+        onclick="cloudSignup('cliente')"
+      >
+        Crear cuenta de cliente
+      </button>
+
+      <button
+        class="text-link"
+        type="button"
+        onclick="requestBusinessAccount()"
+      >
+        Solicitar cuenta de negocio
+      </button>
+
+      <button
+        class="text-link"
+        type="button"
+        onclick="resetPassword()"
+      >
+        Recuperar contraseña de cuenta con correo
+      </button>
+
+      <p class="small">
+        Si tu cuenta de negocio usa teléfono y olvidaste la contraseña,
+        contacta a soporte.
+      </p>
+    </form>
+  `);
+
+  const form = document.getElementById("cloudlogin");
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+
     try {
+      const username = document.getElementById("email").value.trim();
+      const digits = username.replace(/\D/g, "");
+      let email;
+
+      if (username.includes("@")) {
+        email = username.toLowerCase();
+      } else {
+        if (!/^\d{10}$/.test(digits)) {
+          throw new Error("Escribe tu correo o teléfono de 10 dígitos");
+        }
+
+        email = `negocio.${digits}@business.jalo.invalid`;
+      }
+
       setCloudSession(
         await authRequest("token?grant_type=password", {
-          email: $("#email").value,
-          password: $("#password").value,
-        }),
+          email,
+          password: document.getElementById("password").value,
+        })
       );
+
       closeModal();
       await refreshCloud(false);
+
       location.hash =
         data.role === "creador"
           ? "/admin"
           : data.role === "negocio"
             ? "/negocio-panel"
             : "/";
+
       route();
-      if (
-        localStorage.getItem("jalo-business-intent") === "1" &&
-        data.role === "cliente"
-      ) {
-        localStorage.removeItem("jalo-business-intent");
-        cloudBusinessEditor();
-      }
-    } catch (e) {
-      cloudError(e);
-      $("#cloudlogin button.primary").disabled = false;
+    } catch (error) {
+      cloudError(error);
+      button.disabled = false;
     }
   };
 }
+
 function cloudSignup(type) {
   modal(
     `<h2 style="margin-top:18px">Crear cuenta ${type === "negocio" ? "de negocio" : ""}</h2><form id="cloudsignup"><label for="signupname">Nombre</label><input id="signupname" required maxlength="80" autocomplete="name"><label for="signupemail">Correo</label><input id="signupemail" type="email" required autocomplete="email"><label for="signuppass">Contraseña</label><input id="signuppass" type="password" required minlength="12" autocomplete="new-password"><p class="mini-note">Mínimo 12 caracteres. Debes confirmar el correo antes de entrar.</p><button class="primary full">Crear cuenta</button></form>`,

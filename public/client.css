@@ -1655,3 +1655,169 @@
     width: 100%;
   }
 }
+
+/* Registro de negocios y acceso pendiente */
+
+.wf-password-field {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.wf-password-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 52px;
+  margin-bottom: 0;
+  min-height: 46px;
+}
+
+.wf-password-eye {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #537163;
+  cursor: pointer;
+}
+
+.wf-password-eye svg {
+  width: 21px;
+  height: 21px;
+}
+
+.wf-password-eye[aria-pressed="true"] {
+  color: #087f5b;
+  background: #eaf6ef;
+}
+
+.wf-password-eye:focus-visible {
+  outline: 2px solid #087f5b;
+  outline-offset: 2px;
+}
+
+.wf-register-heading h2 {
+  margin: 8px 0;
+  font-size: 21px;
+}
+
+#wf-business-register label,
+#wf-business-activation label,
+#cloudlogin label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wf-pending-page {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(
+      circle at 20% 5%,
+      rgba(8, 127, 91, 0.1),
+      transparent 45%
+    ),
+    #f4f6f5;
+}
+
+.wf-pending-card {
+  width: min(100%, 410px);
+  box-sizing: border-box;
+  padding: 30px 24px;
+  border: 1px solid #e0e8e3;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 16px 45px rgba(19, 52, 37, 0.07);
+  text-align: center;
+}
+
+.wf-pending-logo {
+  display: block;
+  width: 105px;
+  height: 65px;
+  object-fit: contain;
+  margin: 0 auto 22px;
+}
+
+.wf-pending-badge {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid #e6dcc2;
+  border-radius: 999px;
+  background: #faf6ec;
+  color: #80672d;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wf-pending-card h1 {
+  margin: 18px 0 10px;
+  font-size: 23px;
+  color: #172b21;
+  overflow-wrap: anywhere;
+}
+
+.wf-pending-card > p {
+  margin: 0;
+  color: #68756d;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.wf-pending-note {
+  margin: 22px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #eef7f2;
+  color: #35634b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.wf-pending-card .primary {
+  min-height: 46px;
+  font-size: 13px;
+}
+
+.wf-pending-card .text-link {
+  margin-top: 13px;
+  min-height: 44px;
+  font-size: 12px;
+}
+
+.wf-pending-support {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0ee;
+}
+
+.wf-pending-support a {
+  color: #66766c;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .wf-pending-card {
+    padding: 26px 20px;
+    border-radius: 18px;
+  }
+
+  .wf-pending-card h1 {
+    font-size: 21px;
+  }
+}

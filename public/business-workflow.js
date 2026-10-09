@@ -34,180 +34,304 @@ function wfBusinessId() {
 
 /* Solicitud: todavía NO crea cuenta */
 
+function wfPasswordField(id, label, autocomplete = "new-password") {
+  return `
+    <label for="${id}">${label}</label>
+    <div class="wf-password-field">
+      <input
+        id="${id}"
+        type="password"
+        required
+        minlength="12"
+        maxlength="128"
+        autocomplete="${autocomplete}"
+      >
+      <button
+        type="button"
+        class="wf-password-eye"
+        aria-label="Mostrar contraseña"
+        aria-pressed="false"
+        onclick="wfTogglePassword('${id}', this)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"
+            stroke="currentColor"
+            stroke-width="1.7"
+          />
+          <circle
+            cx="12" cy="12" r="3"
+            stroke="currentColor"
+            stroke-width="1.7"
+          />
+        </svg>
+      </button>
+    </div>
+  `;
+}
+
+function wfTogglePassword(id, button) {
+  const input = document.getElementById(id);
+  const visible = input.type === "password";
+
+  input.type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+  button.setAttribute(
+    "aria-label",
+    visible ? "Ocultar contraseña" : "Mostrar contraseña"
+  );
+}
+
 function requestBusinessAccount() {
+  if (cloudSession) {
+    toast("Cierra sesión antes de registrar otra cuenta");
+    return;
+  }
+
   modal(`
-    <div class="wf-intro">
-      ${icon("bag")}
-      <h2>Tu negocio puede formar parte de JALO</h2>
-      <p>
-        Déjanos tus datos. Administración se pondrá en
-        contacto contigo para presentar tarifas y acuerdos.
+    <div class="wf-register-heading">
+      <span class="eyebrow">JALO · NEGOCIOS</span>
+      <h2>Solicita tu cuenta</h2>
+      <p class="subtitle">
+        Revisaremos tu negocio y nos pondremos en contacto contigo.
+        Tu teléfono será tu usuario.
       </p>
     </div>
 
-    <form id="wfapplication">
-      <label>
-        Nombre del negocio
-        <input id="wfname" required maxlength="100">
-      </label>
+    <form id="wf-business-register">
+      <label for="wf-business-name">Nombre del negocio</label>
+      <input
+        id="wf-business-name"
+        required
+        minlength="2"
+        maxlength="100"
+        autocomplete="organization"
+      >
 
-      <label>
-        Teléfono para localizarte
-        <input
-          id="wfphone"
-          type="tel"
-          required
-          placeholder="642 000 0000"
-        >
-      </label>
+      <label for="wf-business-phone">Teléfono</label>
+      <input
+        id="wf-business-phone"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="tel-national"
+        required
+        pattern="[0-9]{10}"
+        maxlength="10"
+        placeholder="6420000000"
+      >
 
-      <label>
-        Dirección de referencia
-        <textarea
-          id="wfreference"
-          required
-          minlength="8"
-          maxlength="250"
-          placeholder="Colonia, calle y referencias."
-        ></textarea>
-      </label>
+      <label for="wf-business-reference">Dirección de referencia</label>
+      <textarea
+        id="wf-business-reference"
+        required
+        minlength="8"
+        maxlength="250"
+        autocomplete="street-address"
+        placeholder="Calle, número, colonia y una referencia"
+      ></textarea>
 
-      <button class="primary full">
-        Enviar a consideración
+      ${wfPasswordField("wf-business-password", "Contraseña")}
+      ${wfPasswordField("wf-business-repeat", "Confirmar contraseña")}
+
+      <p class="small">
+        Usa al menos 12 caracteres. Tu cuenta permanecerá bloqueada
+        hasta que recibas e introduzcas el código de activación.
+      </p>
+
+      <button class="primary full" type="submit">
+        Crear cuenta y enviar solicitud
       </button>
 
       <button
         class="text-link"
         type="button"
-        onclick="activateBusinessAccount()"
+        onclick="cloudLogin()"
       >
-        Ya tengo un código de activación
+        Ya tengo cuenta
       </button>
     </form>
   `);
 
-  $("#wfapplication").onsubmit = (event) => {
+  const form = document.getElementById("wf-business-register");
+
+  form.onsubmit = async (event) => {
     event.preventDefault();
 
-    wfRun(async () => {
-      event.submitter.disabled = true;
+    const password =
+      document.getElementById("wf-business-password").value;
+    const repeat =
+      document.getElementById("wf-business-repeat").value;
 
-      try {
-        await wf("apply", {
-          name: $("#wfname").value,
-          phone: $("#wfphone").value,
-          reference: $("#wfreference").value,
-        });
+    if (password !== repeat) {
+      toast("Las contraseñas no coinciden");
+      return;
+    }
 
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    let registered = false;
+
+    try {
+      const result = await wf("apply", {
+        name: document.getElementById("wf-business-name").value.trim(),
+        phone: document.getElementById("wf-business-phone").value,
+        reference:
+          document.getElementById("wf-business-reference").value.trim(),
+        password,
+        repeat,
+      });
+
+      registered = true;
+
+      setCloudSession(
+        await authRequest("token?grant_type=password", {
+          email: result.loginEmail,
+          password,
+        })
+      );
+
+      closeModal();
+      await refreshCloud(false);
+      location.hash = "/negocio-panel";
+      route();
+    } catch (error) {
+      if (registered) {
         modal(`
-          <div class="wf-intro">
-            ${icon("check")}
-            <h2>Solicitud enviada</h2>
-            <p>
-              Administración revisará tu negocio y se
-              comunicará al teléfono que proporcionaste.
-            </p>
-            <button class="primary full" onclick="closeModal()">
-              Entendido
-            </button>
-          </div>
-        `);
-      } finally {
-        if (event.submitter) {
-          event.submitter.disabled = false;
-        }
-      }
-    });
-  };
-}
-
-/* Activación mediante código de un solo uso */
-
-function activateBusinessAccount() {
-  modal(`
-    <h2>Activa tu cuenta de negocio</h2>
-    <p class="subtitle">
-      Usa el código que te entregó administración.
-      Tu correo será tu usuario de acceso.
-    </p>
-
-    <form id="wfactivation">
-      <label>
-        Código de activación
-        <input
-          id="wfcode"
-          required
-          autocomplete="off"
-          placeholder="JALO-..."
-        >
-      </label>
-
-      <label>
-        Correo para iniciar sesión
-        <input
-          id="wfemail"
-          type="email"
-          required
-          autocomplete="email"
-        >
-      </label>
-
-      <label>
-        Contraseña
-        <input
-          id="wfpassword"
-          type="password"
-          required
-          minlength="12"
-          autocomplete="new-password"
-        >
-      </label>
-
-      <label>
-        Confirmar contraseña
-        <input
-          id="wfrepeat"
-          type="password"
-          required
-          minlength="12"
-          autocomplete="new-password"
-        >
-      </label>
-
-      <button class="primary full">Activar cuenta</button>
-    </form>
-  `);
-
-  $("#wfactivation").onsubmit = (event) => {
-    event.preventDefault();
-
-    wfRun(async () => {
-      event.submitter.disabled = true;
-
-      try {
-        await wf("activate", {
-          code: $("#wfcode").value,
-          email: $("#wfemail").value,
-          password: $("#wfpassword").value,
-          repeat: $("#wfrepeat").value,
-        });
-
-        modal(`
-          <h2>Tu cuenta está lista</h2>
+          <h2>Solicitud registrada</h2>
           <p class="subtitle">
-            Ahora inicia sesión con tu correo y contraseña.
+            Tu cuenta ya está creada. Inicia sesión con tu teléfono
+            y contraseña para consultar el acceso pendiente.
           </p>
           <button class="primary full" onclick="cloudLogin()">
             Iniciar sesión
           </button>
         `);
-      } finally {
-        if (event.submitter) {
-          event.submitter.disabled = false;
-        }
+      } else {
+        cloudError(error);
+        button.disabled = false;
       }
-    });
+    }
   };
+}
+
+function activateBusinessAccount() {
+  if (!data.businessPending) {
+    cloudLogin();
+    return;
+  }
+
+  modal(`
+    <span class="eyebrow">ACTIVACIÓN DE NEGOCIO</span>
+    <h2>Introduce tu código</h2>
+    <p class="subtitle">
+      Utiliza el código que te entregó la administración de JALO.
+    </p>
+
+    <form id="wf-business-activation">
+      <label for="wf-activation-code">Código de activación</label>
+      <input
+        id="wf-activation-code"
+        required
+        maxlength="100"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="JALO-..."
+      >
+      <button class="primary full" type="submit">
+        Activar mi negocio
+      </button>
+    </form>
+  `);
+
+  const form = document.getElementById("wf-business-activation");
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+
+    const button = form.querySelector("button");
+    button.disabled = true;
+
+    try {
+      const result = await wf("activate", {
+        code: document.getElementById("wf-activation-code").value.trim(),
+      });
+
+      closeModal();
+      await refreshCloud(false);
+
+      data.currentBusiness = result.businessId;
+      location.hash = "/negocio-panel";
+      route();
+
+      // Abre la configuración con el diseño actual.
+      cloudBusinessEditor(result.businessId);
+      toast("Cuenta activada. Completa los datos de tu negocio.");
+    } catch (error) {
+      cloudError(error);
+      button.disabled = false;
+    }
+  };
+}
+
+function wfPendingBusinessScreen() {
+  closeModal();
+
+  const pending = data.pendingApplication || {};
+  const rejected = pending.status === "rechazada";
+
+  document.getElementById("app").innerHTML = `
+    <main class="wf-pending-page">
+      <section class="wf-pending-card">
+        <img
+          class="wf-pending-logo"
+          src="./logo-jalo.png"
+          alt="JALO"
+        >
+
+        <span class="wf-pending-badge">
+          ${rejected ? "Solicitud no aprobada" : "Acceso pendiente"}
+        </span>
+
+        <h1>${esc(pending.name || "Tu negocio")}</h1>
+
+        <p>
+          ${
+            rejected
+              ? "Tu solicitud no fue aprobada. Puedes contactar a la administración para una aclaración."
+              : "Recibimos tu solicitud. La administración revisará tu negocio y se pondrá en contacto contigo."
+          }
+        </p>
+
+        <div class="wf-pending-note">
+          Las funciones del negocio se habilitan después de introducir
+          el código de activación.
+        </div>
+
+        <button
+          type="button"
+          class="primary full"
+          onclick="activateBusinessAccount()"
+        >
+          Introducir código de activación
+        </button>
+
+        <button
+          type="button"
+          class="text-link full"
+          onclick="logoutCloud()"
+        >
+          Cerrar sesión
+        </button>
+
+        <div class="wf-pending-support">
+          <a href="tel:6421507130">Llamar a soporte</a>
+          <a href="mailto:osneltech@gmail.com">Enviar correo</a>
+        </div>
+      </section>
+    </main>
+  `;
 }
 
 /* Contrato presentado antes de la aprobación final */
@@ -1272,6 +1396,10 @@ async function openAdminBusinessChat(forcedId = null) {
 const workflowRoute = route;
 
 route = function () {
+
+  if (data.businessPending) {
+  return wfPendingBusinessScreen();
+}
   const [page, id, third] =
     location.hash.replace(/^#\/?/, "").split("/");
 
@@ -1451,72 +1579,3 @@ setInterval(async () => {
   } catch {}
 }, 10000);
 
-// Accesos visibles para solicitar y activar un negocio.
-function jaloBusinessAccess() {
-  const container = document.querySelector('.client-content');
-
-  if (!container || document.getElementById('jalo-business-access')) {
-    return;
-  }
-
-  const section = document.createElement('section');
-  section.id = 'jalo-business-access';
-  section.className = 'box';
-
-  section.innerHTML = `
-    <span class="eyebrow">JALO PARA NEGOCIOS</span>
-
-    <h2>¿Tienes un negocio en Navojoa?</h2>
-
-    <p class="subtitle">
-      Solicita tu registro. La administración se pondrá en contacto
-      contigo para revisar tu negocio y explicarte los acuerdos.
-    </p>
-
-    <div class="jalo-business-access-buttons">
-      <button type="button" class="primary" id="jalo-request-business">
-        Registrar mi negocio
-      </button>
-
-      <button type="button" class="secondary" id="jalo-activate-business">
-        Ya tengo mi código de activación
-      </button>
-    </div>
-  `;
-
-  section.querySelector('#jalo-request-business').onclick = () => {
-    if (typeof requestBusinessAccount !== 'function') {
-      toast('No se cargó el formulario de solicitud. Recarga la aplicación.');
-      return;
-    }
-
-    requestBusinessAccount();
-  };
-
-  section.querySelector('#jalo-activate-business').onclick = () => {
-    if (typeof activateBusinessAccount !== 'function') {
-      toast('No se cargó el formulario de activación. Recarga la aplicación.');
-      return;
-    }
-
-    activateBusinessAccount();
-  };
-
-  container.appendChild(section);
-}
-
-// Cada vez que se dibuja la pantalla, incorpora los accesos.
-const jaloShellBeforeBusinessAccess = shell;
-
-shell = function (...args) {
-  const result = jaloShellBeforeBusinessAccess.apply(this, args);
-
-  if (data.role === 'cliente') {
-    jaloBusinessAccess();
-  }
-
-  return result;
-};
-
-// También los añade si la pantalla ya estaba dibujada.
-jaloBusinessAccess();
