@@ -1,4 +1,4 @@
-const CACHE = "jalo-business-pending-v2";
+const CACHE = "jalo-admin-v1";
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches

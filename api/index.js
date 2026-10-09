@@ -1,5 +1,6 @@
 import { clientAction, clientBootstrap } from "../server/client.js";
 import { businessExterior } from "../server/core.js";
+import { adminAction } from "../server/admin.js";
 import {
   businessWorkflow,
   businessPlan,
@@ -155,6 +156,100 @@ export default async function handler(req, res) {
     }
    let body = req.method === "GET" ? {} : await readBody(req);
    // Una cuenta pendiente no recibe negocios ni información operativa.
+
+    if (a?.must_change_password) {
+  if (action === "business-first-password") {
+    const current = String(body.current || "");
+    const password = String(body.password || "");
+
+    if (
+      password.length < 12 ||
+      password.length > 128 ||
+      password !== body.repeat ||
+      password === current
+    ) {
+      return json(res, 400, {
+        error:
+          "Confirma una contraseña nueva de 12 a 128 caracteres, diferente de la provisional.",
+      });
+    }
+
+    const response = await fetch(
+      process.env.SUPABASE_URL +
+      "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: {
+          apikey: db.publicKey(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: a.email,
+          password: current,
+        }),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+
+    const verified = await response.json();
+
+    if (!response.ok || verified.user?.id !== a.id) {
+      return json(res, 400, {
+        error: "La contraseña provisional no es correcta",
+      });
+    }
+
+    await db.request("/auth/v1/admin/users/" + a.id, {
+      method: "PUT",
+      body: { password },
+    });
+
+    await db.patch("profiles", "id=eq." + a.id, {
+      must_change_password: false,
+    });
+
+    await db.insert("audit", {
+      actor_id: a.id,
+      action: "contraseña_provisional_reemplazada",
+      entity_id: a.id,
+    });
+
+    return json(res, 200, { ok: true });
+  }
+
+  if (action !== "bootstrap") {
+    return json(res, 403, {
+      error: "Cambia tu contraseña provisional para continuar",
+    });
+  }
+
+  // Respuesta mínima: todavía no entrega datos del negocio.
+  return json(res, 200, {
+    me: {
+      id: a.id,
+      role: "negocio",
+      guest: false,
+      name: a.name,
+      phone: a.phone,
+      mustChangePassword: true,
+    },
+    businesses: [],
+    publicBusinesses: [],
+    bookings: [],
+    invoices: [],
+    users: [],
+    favorites: [],
+    offers: [],
+    receipts: [],
+    reports: [],
+    notices: [],
+    reminders: [],
+    loyaltyBalances: {},
+    analytics: { sessions: [], views: [] },
+    settings: { commission: 1 },
+  });
+}
+
 if (a?.business_pending) {
   if (action === "bootstrap") {
     const pending = await db.one(
@@ -203,6 +298,12 @@ if (a?.business_pending) {
         "Tu cuenta está pendiente de activación. Solo puedes introducir tu código.",
     });
   }
+}
+
+const adminResult = await adminAction(action, body, a);
+
+if (adminResult !== null) {
+  return json(res, 200, adminResult);
 }
     if (action === "bootstrap") {
       await db.rpc("jalo_billing");
@@ -304,6 +405,7 @@ if (a?.business_pending) {
               gender: a.gender,
               colony: a.colony,
               invites: a.invites,
+              mustChangePassword: a.must_change_password === true,
             }
           : { id: visitor, role: "cliente", guest: true },
         businesses: visible.map((b) =>

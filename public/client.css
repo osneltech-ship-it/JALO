@@ -1821,3 +1821,235 @@
     font-size: 21px;
   }
 }
+
+/* JALO · Centro administrativo */
+
+.ja-admin {
+  --admin-green: #087f5b;
+  --admin-ink: #13251c;
+  max-width: 1260px;
+  margin: 0 auto;
+}
+
+.ja-admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(120deg, #10251b, #174c35);
+}
+
+.ja-admin-header .eyebrow {
+  color: #d0bd88;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.ja-admin-header h1 {
+  margin: 8px 0;
+  color: #fff;
+  font-size: 25px;
+}
+
+.ja-admin-header p {
+  margin: 0;
+  color: #c0d4c9;
+  font-size: 12px;
+}
+
+.ja-admin-shortcuts,
+.ja-admin-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0;
+}
+
+.ja-admin-shortcuts a,
+.ja-admin-shortcuts button,
+.ja-admin-tabs a {
+  flex: 0 0 auto;
+  border: 1px solid #e0e7e2;
+  border-radius: 9px;
+  padding: 10px 13px;
+  background: #fff;
+  color: #40574a;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ja-admin-tabs a.selected {
+  color: #fff;
+  border-color: #087f5b;
+  background: #087f5b;
+}
+
+.ja-admin-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ja-admin-metrics article,
+.ja-admin-panel,
+.ja-admin-record {
+  padding: 18px;
+  border: 1px solid #e3e9e5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ja-admin-metrics span {
+  display: block;
+  color: #69786f;
+  font-size: 11px;
+}
+
+.ja-admin-metrics strong {
+  display: block;
+  margin-top: 10px;
+  color: #183b28;
+  font-size: 27px;
+}
+
+.ja-admin-note {
+  margin: 16px 0;
+  padding: 14px;
+  border-left: 3px solid #b69a59;
+  border-radius: 8px;
+  background: #faf7ef;
+  color: #786a4e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ja-admin-panel h2 {
+  font-size: 16px;
+}
+
+.ja-admin-panel p {
+  font-size: 12px;
+}
+
+.ja-admin-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ja-admin-record-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ja-admin-record-head strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ja-admin-record-head small {
+  display: block;
+  margin-top: 5px;
+  color: #78837c;
+  font-size: 11px;
+}
+
+.ja-admin-record details {
+  margin-top: 14px;
+}
+
+.ja-admin-record summary {
+  color: #087f5b;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ja-admin-record pre,
+.ja-admin-json {
+  max-height: 400px;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f3f6f4;
+  color: #304338;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ja-admin-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ja-admin-record-actions button,
+.ja-admin-pagination button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  background: #fff;
+  color: #315c43;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ja-admin-record-actions span {
+  color: #8b7845;
+  font-size: 11px;
+}
+
+.ja-admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 20px 0;
+  font-size: 12px;
+}
+
+.ja-admin-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 650px) {
+  .ja-admin-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .ja-admin-header h1 {
+    font-size: 22px;
+  }
+
+  .ja-admin-header > button {
+    width: 100%;
+  }
+
+  .ja-admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .ja-admin-metrics article,
+  .ja-admin-record {
+    padding: 14px;
+  }
+
+  .ja-admin-metrics strong {
+    font-size: 23px;
+  }
+}

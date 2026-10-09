@@ -102,5 +102,22 @@ export async function actor(req) {
     e.status = 403;
     throw e;
   }
+  if (profile.deleted_at) {
+  const error = new Error("Esta cuenta fue dada de baja");
+  error.status = 403;
+  throw error;
+}
+
+if (profile.role === "creador") {
+  const control = await one("admin_control", "id=eq.1");
+
+  if (!control || control.owner_id !== profile.id) {
+    const error = new Error(
+      "Esta cuenta no tiene autorización administrativa"
+    );
+    error.status = 403;
+    throw error;
+  }
+}
   return { ...profile, email: user.email };
 }
