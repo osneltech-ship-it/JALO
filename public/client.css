@@ -3943,7 +3943,7 @@
       rgba(3, 31, 23, .42),
       rgba(5, 58, 41, .28)
     ),
-    url("/fondo-cliente.webp?v=2");
+    url("/fondo-cliente.jpg?v=2");
 
   background-position: center;
   background-size: cover;
@@ -4290,4 +4290,74 @@
   display: grid;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* JALO · Corrección de fondo y navegación */
+
+/* Fondo fijo, visible detrás de todo el contenido */
+.client-layout {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.client-layout::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      rgba(3, 31, 23, .25),
+      rgba(5, 58, 41, .2)
+    ),
+    url("/fondo-cliente.jpg?v=3") center / cover no-repeat,
+    #083c2e;
+}
+
+.client-layout .client-main,
+.client-layout .client-content {
+  background: transparent;
+}
+
+/* Logo a la izquierda; notificaciones a la derecha */
+.client-layout .client-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.client-layout .client-top .client-brand {
+  display: flex;
+  align-items: center;
+  order: 0;
+  margin: 0;
+}
+
+.client-layout .client-top .client-brand img {
+  width: 78px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.client-layout .client-top-actions {
+  order: 1;
+  margin-left: auto;
+}
+
+.client-layout .client-top .client-city {
+  display: none;
+}
+
+/* Foto circular de Mi cuenta */
+.client-layout .client-bottom .jalo-nav-avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #adc9b2;
+  border-radius: 50%;
+  object-fit: cover;
 }

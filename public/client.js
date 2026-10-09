@@ -68,7 +68,7 @@ function hideOffer(id){const o=(data.offers||[]).find(x=>x.id===id);if(o)cloudMu
 const customerAdmin=admin;
 admin=function(tab){customerAdmin(tab);$('.content')?.insertAdjacentHTML('beforeend',`<section class="box"><h2>Denuncias de negocios</h2>${(data.reports||[]).map(r=>`<div class="report-item"><h3>${esc(find(r.business_id)?.name||'Negocio')} · ${esc(r.reason)}</h3><p>${esc(r.description)}</p><select aria-label="Estado de denuncia" onchange="cloudMutation('report-status',{id:'${r.id}',status:this.value},()=>admin('${esc(tab||'resumen')}'))">${['pendiente','en revisión','resuelta'].map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'<p>Sin denuncias pendientes.</p>'}</section>`);if(isPreview())$('.content')?.insertAdjacentHTML('afterbegin',previewToolbar());};
 let customerGeoWatch=null;
-function clientEnableInvites(){if(!navigator.geolocation)return toast('Ubicación no disponible');if(customerGeoWatch!==null)return;customerGeoWatch=navigator.geolocation.watchPosition(async pos=>{if(isGuest()||!data.profile.invites||document.visibilityState!=='visible')return;for(const b of data.businesses){if(b.lat==null||b.lng==null||!data.bookings.some(a=>a.business===b.id&&a.status!=='cancelada'))continue;if(kmBetween({lat:pos.coords.latitude,lng:pos.coords.longitude},b)<=.3){await cloudAPI('nearby-invite',{business:b.id,lat:pos.coords.latitude,lng:pos.coords.longitude}).catch(()=>{});}}},()=>toast('No pudimos consultar tu ubicación.'),{maximumAge:60000,enableHighAccuracy:false});toast('Ubicación activa mientras usas JALO');}
+function clientEnableInvites(){if(!navigator.geolocation)return toast('Ubicación no disponible');if(customerGeoWatch!==null)return;customerGeoWatch=navigator.geolocation.watchPosition(async pos=>{if(isGuest()||!data.profile.invites||document.visibilityState!=='visible')return;for(const b of data.businesses){if(b.lat==null||b.lng==null||!data.bookings.some(a=>a.business===b.id&&a.status!=='cancelada'))continue;if(kmBetween({lat:pos.coords.latitude,lng:pos.coords.longitude},b)<=.3){await cloudAPI('nearby-invite',{business:b.id,lat:pos.coords.latitude,lng:pos.coords.longitude}).catch(()=>{});}}},()=>toast('No pudimos consultar tu ubicación.'),{maximumAge:60000,enableHighAccuracy:false});}
 const previewAPI=cloudAPI;
 cloudAPI=async function(...args){if(isPreview())throw new Error('Vista provisional: esta acción requiere la aplicación conectada.');return previewAPI(...args);};
 if(isPreview()){
@@ -82,3 +82,96 @@ function previewRole(role){if(!isPreview())return;data.role=role==='invitado'?'c
 setInterval(async()=>{if(isPreview()||isGuest()||!data.profile.invites||customerGeoWatch!==null||!navigator.permissions)return;
  try{const permission=await navigator.permissions.query({name:'geolocation'});if(permission.state==='granted')clientEnableInvites();}catch{}
 },30000);
+
+/* JALO · Navegación del cliente */
+
+function jaloAdjustClientNavigation() {
+  const layout = document.querySelector(".client-layout");
+  if (!layout) return;
+
+  const header = layout.querySelector(".client-top");
+  const brand = header?.querySelector(".client-brand");
+  const actions = header?.querySelector(".client-top-actions");
+
+  // Garantiza el orden del encabezado.
+  if (header && brand && actions) {
+    header.prepend(brand);
+    header.append(actions);
+  }
+
+  // Mi cuenta solamente en la navegación inferior.
+  actions?.querySelector(
+    'button[aria-label="Mi cuenta"]'
+  )?.remove();
+
+  const account = layout.querySelector(
+    '.client-bottom a[href="#/perfil"]'
+  );
+
+  if (account) {
+    account.querySelectorAll("svg, .jalo-nav-avatar")
+      .forEach(element => element.remove());
+
+    const signedIn = data.me && data.me.guest !== true;
+    const avatar = signedIn ? data.profile?.avatar : null;
+
+    const showDefaultIcon = () => {
+      account.insertAdjacentHTML("afterbegin", icon("user"));
+    };
+
+    if (avatar) {
+      const image = document.createElement("img");
+      image.className = "jalo-nav-avatar";
+      image.src = avatar;
+      image.alt = "";
+      image.draggable = false;
+
+      image.onerror = () => {
+        image.remove();
+        showDefaultIcon();
+      };
+
+      account.prepend(image);
+    } else {
+      showDefaultIcon();
+    }
+  }
+
+  layout.querySelectorAll("img").forEach(image => {
+    image.draggable = false;
+  });
+}
+
+const jaloNavigationShell = shell;
+
+shell = function (...args) {
+  const result = jaloNavigationShell.apply(this, args);
+  jaloAdjustClientNavigation();
+  return result;
+};
+
+/* Conserva tu filtrado actual letra por letra. */
+const jaloSearchHome = clientHome;
+
+clientHome = function (...args) {
+  const result = jaloSearchHome.apply(this, args);
+
+  const input = document.getElementById("clientsearch");
+  const content = document.querySelector(".client-content");
+
+  if (!input || !content) return result;
+
+  const updateSearchMode = () => {
+    content.classList.toggle(
+      "jalo-search-active",
+      input.value.trim().length > 0
+    );
+  };
+
+  input.addEventListener("input", updateSearchMode);
+  updateSearchMode();
+
+  return result;
+};
+
+jaloAdjustClientNavigation();

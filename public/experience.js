@@ -542,7 +542,7 @@ function jaloPermissionWelcome() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      () => toast("Permiso de ubicación disponible"),
+      () => {},
       () => toast("Puedes continuar sin ubicación"),
       { timeout: 10000, maximumAge: 60000 }
     );

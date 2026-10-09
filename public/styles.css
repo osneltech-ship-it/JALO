@@ -762,6 +762,16 @@ dialog h2 {
 #toast.show {
   transform: translateX(-50%) translateY(0);
 }
+#toast {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#toast.show {
+  opacity: 1;
+  visibility: visible;
+}
 .profile-check {
   display: flex;
   align-items: start;
