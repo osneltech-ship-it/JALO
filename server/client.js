@@ -1,3 +1,4 @@
+import { experienceBootstrap } from "./experience.js";
 import crypto from 'node:crypto';
 import * as db from './db.js';
 import { text, dateOnly, receiptAmounts } from './core.js';
@@ -16,7 +17,17 @@ export async function clientBootstrap(a,ids,liveIds){
     paymentMethod:'Efectivo',...receiptAmounts(Number(x.price_cents),x.body.vatRate)}));
   let avatar=null;
   if(a.avatar_path){const signed=await db.request('/storage/v1/object/sign/jalo-profile-images/'+a.avatar_path,{method:'POST',body:{expiresIn:3600}});avatar=process.env.SUPABASE_URL+'/storage/v1'+signed.signedURL;}
-  return {offers:a.role==='cliente'?offers.filter(o=>liveIds.includes(o.business_id)):offers,reports,receipts,avatar};
+  const experience = await experienceBootstrap(a);
+
+return {
+  offers: a.role === "cliente"
+    ? offers.filter(o => liveIds.includes(o.business_id))
+    : offers,
+  reports,
+  receipts,
+  avatar,
+  ...experience,
+};
 }
 export async function clientAction(action,body,a){
   if(!['offer-save','business-report','report-status','avatar-upload','account-update'].includes(action))return null;

@@ -1,3 +1,7 @@
+import {
+  experienceAction,
+  TERMS_VERSION,
+} from "../server/experience.js";
 import { clientAction, clientBootstrap } from "../server/client.js";
 import { businessExterior } from "../server/core.js";
 import { adminAction } from "../server/admin.js";
@@ -483,6 +487,40 @@ if (adminResult !== null) {
         },
       });
     }
+    const experienceResult = await experienceAction(action, body, a);
+
+if (experienceResult !== null) {
+  return json(res, 200, experienceResult);
+}
+
+// Los clientes nuevos deben aceptar la versión vigente.
+// Las cuentas de prueba existentes conservan su acceso.
+if (a?.role === "cliente") {
+  const preferences = await db.one(
+    "user_preferences",
+    "user_id=eq." + a.id
+  );
+
+  const accepted =
+    preferences?.terms_status === "test_exempt" ||
+    (
+      preferences?.terms_status === "accepted" &&
+      preferences?.terms_version === TERMS_VERSION
+    );
+
+  if (!accepted) {
+    return json(res, 403, {
+      error: "Acepta los términos y el aviso de privacidad para continuar",
+    });
+  }
+
+  if (action === "book") {
+    body = {
+      ...body,
+      whatsappConsent: preferences.whatsapp_reminders === true,
+    };
+  }
+}
     const workflowResult = await businessWorkflow(
       action,
       body,
