@@ -416,6 +416,7 @@ if (adminResult !== null) {
           isAdmin || isBusiness ? privateBusiness(b) : a ? publicBusiness(b) : businessExterior(b),
         ),
         publicBusinesses: live.map(a ? publicBusiness : businessExterior),
+        businessPopularity: await db.rpc("jalo_business_popularity"),
         bookings: a ? appts.map(appointment) : [],
         invoices: invoiceRows.map((i) =>
           invoice({

@@ -4361,3 +4361,206 @@
   border-radius: 50%;
   object-fit: cover;
 }
+/* Fondo fijo fuera del contenido */
+
+#jalo-fixed-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      rgba(3, 31, 23, .25),
+      rgba(5, 58, 41, .2)
+    ),
+    url("/fondo-cliente.webp?v=3") center / cover no-repeat,
+    #083c2e;
+}
+
+#jalo-fixed-background[hidden] {
+  display: none;
+}
+
+body:has(.client-layout) #app {
+  position: relative;
+  z-index: 1;
+}
+
+.client-layout,
+.client-layout .client-main,
+.client-layout .client-content {
+  background: transparent;
+}
+
+.client-layout::before {
+  content: none;
+}
+
+/* Ventana de notificaciones */
+
+dialog.jalo-notice-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+dialog.jalo-notice-overlay[open] {
+  display: grid;
+  place-items: center;
+}
+
+dialog.jalo-notice-overlay::backdrop {
+  background: rgba(3, 24, 17, .55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.jalo-notice-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  max-height: 80vh;
+  max-height: 80dvh;
+  overflow: hidden;
+  border: 1px solid #dce6d4;
+  border-radius: 21px;
+  background: #fffefa;
+  color: #254d35;
+  box-shadow: 0 24px 65px rgba(0, 20, 12, .3);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.jalo-notice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px;
+  background: linear-gradient(120deg, #edf5e6, #fafbf3);
+}
+
+.jalo-notice-header .eyebrow {
+  color: #aa8c47;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.jalo-notice-header h2 {
+  margin: 5px 0;
+  color: #244f34;
+  font-size: 21px;
+}
+
+.jalo-notice-count {
+  margin: 0;
+  color: #829374;
+  font-size: 11px;
+}
+
+.jalo-notice-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d9e5d1;
+  border-radius: 13px;
+  background: #fffefa;
+  color: #47734a;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.jalo-notice-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 15px;
+  border-bottom: 1px solid #e4ebdb;
+  font-size: 11px;
+}
+
+.jalo-read-all {
+  min-height: 44px;
+  padding: 7px;
+  border: 0;
+  background: transparent;
+  color: #087f5b;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.jalo-notice-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.jalo-notice-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px;
+  border-top: 1px solid #e4ebdb;
+  color: #849577;
+  font-size: 10px;
+}
+
+.jalo-notice-pagination button {
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid #dce7d2;
+  border-radius: 10px;
+  background: #f2f7eb;
+  color: #50784a;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.jalo-notice-panel button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.jalo-notice-status {
+  padding: 26px 18px;
+  text-align: center;
+  color: #7b8e70;
+  font-size: 12px;
+}
+
+.jalo-notice-status > svg {
+  width: 32px;
+  height: 32px;
+}
+
+.jalo-notice-status h3 {
+  color: #3b653f;
+  font-size: 16px;
+}
+
+@media (max-width: 600px) {
+  dialog.jalo-notice-overlay {
+    padding: 13px;
+  }
+
+  .jalo-notice-panel {
+    max-height: 82dvh;
+    border-radius: 18px;
+  }
+}
