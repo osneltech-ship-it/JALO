@@ -3182,3 +3182,741 @@
     animation: none !important;
   }
 }
+
+/* JALO · Vista del cliente fija y compacta */
+
+.client-layout {
+  --header-height: 60px;
+  --bottom-height: 66px;
+  background-attachment: fixed;
+}
+
+/* Encabezado fijo */
+
+.client-layout .client-top {
+  position: fixed;
+  top: 0;
+  left: 224px;
+  right: 0;
+  height: var(--header-height);
+  z-index: 60;
+}
+
+.client-layout .client-main {
+  padding-top: var(--header-height);
+}
+
+.client-layout .client-content {
+  padding: 16px 22px 24px;
+}
+
+/* Portada compacta */
+
+.client-layout .market-search {
+  height: 46px;
+  min-height: 46px;
+  margin-bottom: 12px;
+}
+
+.client-layout .market-welcome {
+  min-height: 112px;
+  margin-bottom: 13px;
+  padding: 18px 22px;
+  border-radius: 16px;
+}
+
+.client-layout .market-welcome h1 {
+  margin: 7px 0;
+  font-size: 25px;
+}
+
+.client-layout .market-welcome p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.client-layout .welcome-symbol {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+}
+
+.client-layout .welcome-symbol svg {
+  width: 26px;
+  height: 26px;
+}
+
+.client-layout .market-categories {
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 8px;
+}
+
+.client-layout .market-categories button {
+  flex-basis: 72px;
+  min-height: 76px;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.client-layout .market-categories button svg {
+  width: 46px;
+  height: 46px;
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.client-layout .market-filter-top {
+  margin: 0 0 8px;
+  gap: 6px;
+}
+
+.client-layout .filter-toggle,
+.client-layout .market-filter-top select {
+  min-height: 36px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.client-layout .market-section-head {
+  margin: 10px 0;
+}
+
+.client-layout .market-section-head h2 {
+  font-size: 17px;
+}
+
+/* Más información por tarjeta */
+
+.client-layout .market-grid {
+  gap: 11px;
+}
+
+.client-layout .market-card {
+  border-radius: 14px;
+}
+
+.client-layout .market-cover {
+  aspect-ratio: 1.65;
+}
+
+.client-layout .market-cover > img {
+  border-radius: 13px 13px 0 0;
+}
+
+.client-layout .market-logo {
+  width: 40px;
+  height: 40px;
+  bottom: -15px;
+  border-width: 3px;
+}
+
+.client-layout .market-info {
+  padding: 23px 11px 11px;
+}
+
+.client-layout .market-category {
+  margin-bottom: 4px;
+  font-size: 8px;
+}
+
+.client-layout .market-name {
+  min-height: 34px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.client-layout .market-info p {
+  min-height: 27px;
+  margin: 4px 0 7px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.client-layout .market-price {
+  margin-top: 5px;
+}
+
+.client-layout .market-price strong {
+  margin-top: 1px;
+  font-size: 20px;
+}
+
+.client-layout .market-tags {
+  margin-top: 7px;
+  gap: 4px;
+}
+
+.client-layout .market-tags span {
+  padding: 4px 6px;
+}
+
+.client-layout .market-guest {
+  margin-top: 7px;
+  padding-top: 7px;
+}
+
+.client-layout .reward-teaser {
+  margin-top: 15px;
+  padding: 13px;
+  gap: 10px;
+}
+
+/* Ofertas, citas, fidelidad y cuenta */
+
+.client-layout .client-page-heading {
+  margin-bottom: 12px;
+  padding: 15px 17px;
+  border-radius: 14px;
+}
+
+.client-layout .client-page-heading h1 {
+  margin: 6px 0;
+  font-size: 21px;
+}
+
+.client-layout .client-page-heading p {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.client-layout .account-grid,
+.client-layout .offer-grid,
+.client-layout .loyalty-grid,
+.client-layout .receipt-grid {
+  gap: 11px;
+}
+
+.client-layout .account-card,
+.client-layout .offer-card,
+.client-layout .customer-loyalty,
+.client-layout .receipt-card,
+.client-layout .appointment-card {
+  padding: 15px;
+  border-radius: 14px;
+}
+
+.client-layout .account-card h2,
+.client-layout .offer-card h2,
+.client-layout .customer-loyalty h2,
+.client-layout .receipt-card h2,
+.client-layout .appointment-card h2 {
+  margin: 0 0 9px;
+  font-size: 15px;
+}
+
+.client-layout .account-card p,
+.client-layout .offer-card p,
+.client-layout .customer-loyalty p,
+.client-layout .appointment-card p {
+  margin: 6px 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.client-layout .offer-discount {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  font-size: 17px;
+}
+
+.client-layout .offer-card .primary {
+  margin-top: 12px;
+}
+
+.client-layout .loyalty-stamps {
+  gap: 6px;
+  margin: 13px 0;
+}
+
+.client-layout .loyalty-stamps span {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+/* Perfil más compacto */
+
+.client-layout .profile-identity {
+  margin: -15px -15px 15px;
+  padding: 15px;
+  gap: 12px;
+  border-radius: 14px 14px 0 0;
+}
+
+.client-layout .profile-photo {
+  flex-basis: 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+}
+
+.client-layout .profile-identity h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.client-layout .account-card form label {
+  margin-bottom: 10px;
+}
+
+.client-layout .form-row {
+  gap: 10px;
+}
+
+.client-layout .account-card input:not([type="checkbox"]):not([type="file"]),
+.client-layout .account-card select {
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 9px 11px;
+}
+
+.client-layout .account-card .inline-check {
+  margin: 5px 0 13px;
+  padding: 10px;
+}
+
+.client-layout .account-shortcuts a,
+.client-layout .account-shortcuts button {
+  min-height: 46px;
+  padding: 9px 3px;
+  gap: 9px;
+  font-size: 11px;
+}
+
+.client-layout .account-shortcuts svg {
+  width: 29px;
+  height: 29px;
+  padding: 7px;
+}
+
+/* Teléfono */
+
+@media (max-width: 800px) {
+  .client-layout {
+    --header-height: 56px;
+  }
+
+  .client-layout .client-top {
+    left: 0;
+    padding: 0 13px;
+  }
+
+  .client-layout .client-top .client-brand img {
+    width: 72px;
+    height: 36px;
+  }
+
+  .client-layout .client-content {
+    padding: 11px 11px
+      calc(
+        var(--bottom-height) +
+        env(safe-area-inset-bottom, 0px) +
+        15px
+      );
+  }
+
+  .client-layout .client-bottom {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    min-height:
+      calc(var(--bottom-height) + env(safe-area-inset-bottom, 0px));
+    padding: 5px 5px
+      calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .client-layout .client-bottom a {
+    min-height: 48px;
+    padding: 5px 2px;
+    gap: 4px;
+  }
+
+  .client-layout .client-bottom a svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .client-layout .market-welcome {
+    min-height: 105px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .client-layout .market-welcome h1 {
+    font-size: 23px;
+  }
+
+  .client-layout .market-welcome p {
+    max-width: 210px;
+    font-size: 10px;
+  }
+
+  .client-layout .market-search {
+    margin-bottom: 10px;
+  }
+
+  .client-layout .market-categories button {
+    flex-basis: 65px;
+    min-height: 73px;
+  }
+
+  .client-layout .market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .client-layout .market-section-head h2 {
+    font-size: 16px;
+  }
+
+  .client-layout .market-price strong {
+    font-size: 19px;
+  }
+
+  .client-layout .client-page-heading {
+    padding: 14px 15px;
+  }
+
+  .client-layout .client-page-heading h1 {
+    font-size: 20px;
+  }
+
+  /* Conserva una entrada cómoda y evita zoom al escribir. */
+  .client-layout .market-search input,
+  .client-layout .account-card input:not([type="checkbox"]):not([type="file"]),
+  .client-layout .account-card select,
+  .client-layout .account-card textarea {
+    font-size: 16px;
+  }
+}
+
+/* =====================================================
+   JALO · Compactar espacios sin reducir las letras
+   ===================================================== */
+
+/* Evita que las filas se estiren para llenar la pantalla */
+.client-layout .client-content {
+  padding-top: 9px;
+  align-content: start;
+}
+
+.client-layout .client-content:has(> .market-search) {
+  row-gap: 0;
+  grid-auto-rows: auto;
+  align-content: start;
+}
+
+/* Buscador y bienvenida */
+
+.client-layout .market-search {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.client-layout .market-welcome {
+  min-height: 0;
+  padding: 13px 16px;
+  margin-bottom: 9px;
+  gap: 12px;
+}
+
+.client-layout .market-welcome h1 {
+  margin-top: 5px;
+  margin-bottom: 5px;
+}
+
+.client-layout .market-welcome p {
+  margin: 0;
+}
+
+.client-layout .welcome-symbol {
+  flex-shrink: 0;
+}
+
+/* Categorías: quita la altura sobrante debajo del texto */
+
+.client-layout .market-categories {
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 7px;
+  gap: 7px;
+  align-items: flex-start;
+}
+
+.client-layout .market-categories button {
+  min-height: 0;
+  height: auto;
+  gap: 5px;
+  padding-bottom: 2px;
+}
+
+.client-layout .market-filter-top {
+  margin: 0 0 5px;
+}
+
+.client-layout .advanced-filters {
+  margin-bottom: 8px;
+  padding: 12px;
+}
+
+.client-layout .market-section-head {
+  margin: 8px 0;
+}
+
+/* Tarjetas: elimina las líneas vacías reservadas */
+
+.client-layout .market-grid {
+  gap: 8px;
+  align-items: start;
+}
+
+.client-layout .market-info {
+  padding: 21px 10px 10px;
+}
+
+.client-layout .market-category {
+  margin: 0 0 3px;
+}
+
+.client-layout .market-name {
+  min-height: 0;
+  margin: 0;
+}
+
+.client-layout .market-info p {
+  min-height: 0;
+  margin: 4px 0 6px;
+}
+
+/* Si falta la dirección, no deja un renglón vacío */
+.client-layout .market-info p:empty {
+  display: none;
+}
+
+.client-layout .market-price {
+  margin-top: 4px;
+}
+
+.client-layout .market-price strong {
+  margin-top: 0;
+}
+
+.client-layout .market-tags {
+  margin-top: 6px;
+  gap: 4px;
+}
+
+.client-layout .market-tags:empty {
+  display: none;
+}
+
+.client-layout .market-guest {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+/* Banner de fidelidad */
+
+.client-layout .reward-teaser {
+  margin-top: 12px;
+  padding: 11px 13px;
+}
+
+.client-layout .reward-teaser p {
+  margin-top: 3px;
+}
+
+/* Encabezados de ofertas, citas, fidelidad y cuenta */
+
+.client-layout .client-page-heading {
+  margin-bottom: 10px;
+  padding: 12px 15px;
+}
+
+.client-layout .client-page-heading h1 {
+  margin: 5px 0;
+}
+
+.client-layout .client-page-heading p {
+  margin: 0;
+}
+
+/* Tarjetas de las demás pantallas */
+
+.client-layout .account-grid,
+.client-layout .offer-grid,
+.client-layout .loyalty-grid,
+.client-layout .receipt-grid {
+  gap: 9px;
+  align-items: start;
+}
+
+.client-layout .account-card,
+.client-layout .offer-card,
+.client-layout .customer-loyalty,
+.client-layout .receipt-card,
+.client-layout .appointment-card {
+  padding: 13px;
+}
+
+.client-layout .account-card h2,
+.client-layout .offer-card h2,
+.client-layout .customer-loyalty h2,
+.client-layout .receipt-card h2,
+.client-layout .appointment-card h2 {
+  margin-top: 0;
+  margin-bottom: 7px;
+}
+
+.client-layout .account-card p,
+.client-layout .offer-card p,
+.client-layout .customer-loyalty p,
+.client-layout .appointment-card p {
+  margin-top: 4px;
+  margin-bottom: 6px;
+}
+
+.client-layout .offer-discount {
+  margin-bottom: 8px;
+}
+
+.client-layout .offer-card .primary {
+  margin-top: 9px;
+}
+
+.client-layout .loyalty-stamps {
+  margin: 10px 0;
+}
+
+.client-layout .customer-loyalty > a {
+  margin-top: 7px;
+}
+
+/* Perfil: reduce espacios entre identidad y formulario */
+
+.client-layout .profile-identity {
+  margin: -13px -13px 12px;
+  padding: 13px;
+  gap: 10px;
+}
+
+.client-layout .profile-identity h2 {
+  margin-bottom: 3px;
+}
+
+.client-layout .profile-identity p {
+  margin: 0 0 5px;
+}
+
+.client-layout .account-card form label {
+  margin-bottom: 8px;
+}
+
+.client-layout .form-row {
+  column-gap: 9px;
+  row-gap: 0;
+}
+
+.client-layout .account-card input:not([type="checkbox"]):not([type="file"]),
+.client-layout .account-card select,
+.client-layout .account-card textarea {
+  margin-top: 4px;
+}
+
+.client-layout .account-card .inline-check {
+  margin: 4px 0 10px;
+  padding: 9px;
+}
+
+.client-layout .account-shortcuts a,
+.client-layout .account-shortcuts button {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  min-height: 44px;
+}
+
+.client-layout .account-shortcuts + .small {
+  margin: 7px 0;
+}
+
+/* Comprobantes */
+
+.client-layout .receipt-filters {
+  margin-bottom: 10px;
+  padding: 11px;
+  gap: 9px;
+}
+
+/* Interior del negocio */
+
+.client-layout .detail-layout {
+  gap: 10px;
+}
+
+.client-layout .detail-layout .box {
+  padding: 13px;
+}
+
+.client-layout .detail-layout .box h2,
+.client-layout .detail-layout .box h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.client-layout .detail-report {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+/* Estados vacíos: evita bloques excesivamente altos */
+
+.client-layout .client-empty {
+  padding: 24px 16px;
+}
+
+.client-layout .client-empty h3 {
+  margin: 8px 0;
+}
+
+.client-layout .client-empty p {
+  margin: 7px auto 12px;
+}
+
+/* Teléfono: conserva la reserva de espacio para la barra fija */
+
+@media (max-width: 800px) {
+  .client-layout .client-content {
+    padding-top: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .client-layout .market-welcome {
+    min-height: 0;
+    padding: 12px 14px;
+    margin-bottom: 9px;
+  }
+
+  .client-layout .market-categories button {
+    min-height: 0;
+  }
+
+  .client-layout .market-grid {
+    gap: 8px;
+  }
+
+  .client-layout .market-info {
+    padding: 21px 10px 9px;
+  }
+
+  .client-layout .market-name,
+  .client-layout .market-info p {
+    min-height: 0;
+  }
+
+  .client-layout .client-page-heading {
+    padding: 12px 14px;
+    margin-bottom: 9px;
+  }
+}
