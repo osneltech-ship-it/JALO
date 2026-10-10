@@ -89,6 +89,7 @@ export const appointment = (row) => ({
   userId: row.customer_id,
   customerKey: row.customer_id || row.visitor_id,
   createdAt: row.created_at,
+  startsAt: row.starts_at,
 });
 export const invoice = (row) => ({
   id: row.id,

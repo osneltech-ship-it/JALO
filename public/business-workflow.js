@@ -1116,6 +1116,15 @@ async function loadBusinessReviews(businessId, selector, ownerView) {
               <small>${wfDate(r.created_at)}</small>
             </div>
 
+            ${r.rating ? `
+              <div class="jalo-comment-stars"
+                aria-label="${Number(r.rating)} de 5 estrellas">
+                <span>${"★".repeat(Number(r.rating))}</span><span class="empty">
+                  ${"★".repeat(5 - Number(r.rating))}
+                </span>
+              </div>
+            ` : ""}
+
             <p>${esc(r.comment)}</p>
 
             ${

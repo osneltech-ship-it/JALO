@@ -666,17 +666,33 @@ if (!existingBusiness) {
   }
 
   if (action === "biz-review-save") {
-    user(a);
+  user(a);
 
+  if (body.action === "comentar") {
+    const rating = Number(body.rating);
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error("Selecciona entre 1 y 5 estrellas");
+    }
+
+    await db.rpc("jalo_review_with_rating", {
+      p_actor: a.id,
+      p_appointment: body.appointment,
+      p_text: text(body.text, 1500),
+      p_rating: rating,
+    });
+  } else {
+    // Conserva las acciones de responder y eliminar.
     await db.rpc("jalo_business_review", {
       p_actor: a.id,
       p_appointment: body.appointment,
       p_action: body.action,
       p_text: text(body.text, 1500),
     });
-
-    return { ok: true };
   }
+
+  return { ok: true };
+}
 
   /* Medición del tiempo dentro del negocio virtual */
 
