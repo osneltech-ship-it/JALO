@@ -660,10 +660,36 @@ if (!existingBusiness) {
       items: await db.list(
         "business_reviews",
         "business_id=eq." + enc(b.id) +
-        "&deleted=eq.false&order=created_at.desc&limit=100",
+        "&deleted=eq.false&order=created_at.desc&limit=100"
       ),
+
+      reactions: await db.rpc("jalo_review_reaction_counts", {
+        p_business: b.id,
+        p_actor: a.id,
+      }),
     };
   }
+
+  if (action === "biz-review-react") {
+  user(a);
+
+  const allowed = ["like", "heart", "laugh", "wow"];
+
+  if (
+    body.reaction !== null &&
+    !allowed.includes(body.reaction)
+  ) {
+    throw new Error("Reacción inválida");
+  }
+
+  await db.rpc("jalo_review_react", {
+    p_actor: a.id,
+    p_review: body.review,
+    p_reaction: body.reaction,
+  });
+
+  return { ok: true };
+}
 
   if (action === "biz-review-save") {
   user(a);
@@ -681,14 +707,25 @@ if (!existingBusiness) {
       p_text: text(body.text, 1500),
       p_rating: rating,
     });
-  } else {
-    // Conserva las acciones de responder y eliminar.
+
+  } else if (body.action === "eliminar") {
+    await db.rpc("jalo_review_delete", {
+      p_actor: a.id,
+      p_appointment: body.appointment,
+      p_reason: text(body.reason, 1000),
+    });
+
+  } else if (body.action === "responder") {
+    // Conserva la autorización del negocio para responder.
     await db.rpc("jalo_business_review", {
       p_actor: a.id,
       p_appointment: body.appointment,
-      p_action: body.action,
+      p_action: "responder",
       p_text: text(body.text, 1500),
     });
+
+  } else {
+    throw new Error("Acción de comentario inválida");
   }
 
   return { ok: true };

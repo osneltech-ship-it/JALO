@@ -583,31 +583,76 @@ if (a?.role === "cliente") {
       });
     }
     if (action === "book") {
-      const name = text(body.name, 80),
-        notes = text(body.notes, 500);
-      if (!name) throw new Error("Nombre obligatorio");
-      const result = await db.rpc("jalo_book", {
-        p_business: text(body.business, 140),
-        p_service: Number(body.serviceIndex),
-        p_staff: text(body.staff, 80),
-        p_date: body.date,
-        p_time: body.time,
-        p_name: name,
-        p_phone: phone(body.phone),
-        p_notes: notes,
-        p_customer: a?.id || null,
-        p_visitor: visitor,
-        p_consent: body.whatsappConsent === true,
-        p_gender: a?.gender || "Sin especificar",
-        p_colony: a?.colony || "Sin especificar",
-      });
-      const row = await db.one("appointments", "id=eq." + result.id);
-      if (process.env.GOOGLE_CLIENT_ID) {
-        const { syncParticipants } = await import("../server/calendar.js");
-        await syncParticipants(row);
-      }
-      return json(res, 201, result);
+  required(a);
+
+  const name = text(body.name, 80);
+  const notes = text(body.notes, 500);
+
+  if (!name) {
+    throw new Error("Nombre obligatorio");
+  }
+
+  const multiple = body.serviceIndices !== undefined;
+
+  if (
+    multiple &&
+    (
+      !Array.isArray(body.serviceIndices) ||
+      body.serviceIndices.length < 1 ||
+      body.serviceIndices.length > 10 ||
+      body.serviceIndices.some(
+        index => !Number.isInteger(index) || index < 0
+      ) ||
+      new Set(body.serviceIndices).size !== body.serviceIndices.length
+    )
+  ) {
+    throw new Error("Selecciona entre 1 y 10 servicios diferentes");
+  }
+
+  const params = {
+    p_business: text(body.business, 140),
+    p_staff: text(body.staff, 80),
+    p_date: body.date,
+    p_time: body.time,
+    p_name: name,
+    p_phone: phone(body.phone),
+    p_notes: notes,
+    p_customer: a.id,
+    p_visitor: visitor,
+    p_consent: body.whatsappConsent === true,
+    p_gender: a.gender || "Sin especificar",
+    p_colony: a.colony || "Sin especificar",
+  };
+
+  if (multiple) {
+    params.p_services = body.serviceIndices;
+  } else {
+    const serviceIndex = Number(body.serviceIndex);
+
+    if (!Number.isInteger(serviceIndex) || serviceIndex < 0) {
+      throw new Error("Servicio inválido");
     }
+
+    params.p_service = serviceIndex;
+  }
+
+  const result = await db.rpc(
+    multiple ? "jalo_book_multi" : "jalo_book",
+    params
+  );
+
+  const row = await db.one(
+    "appointments",
+    "id=eq." + result.id
+  );
+
+  if (process.env.GOOGLE_CLIENT_ID) {
+    const { syncParticipants } = await import("../server/calendar.js");
+    await syncParticipants(row);
+  }
+
+  return json(res, 201, result);
+}
     if (action === "appointment-action") {
       await db.rpc("jalo_appointment_action", {
         p_id: body.id,
