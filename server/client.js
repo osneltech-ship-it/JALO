@@ -34,15 +34,10 @@ return {
 export async function clientAction(action,body,a){
   if(!['offer-save','business-report','report-status','avatar-upload','account-update'].includes(action))return null;
   requireUser(a);
-  if(action==='offer-save'){
-    await accessBusiness(a,body.business);
-    const discount=Number(body.discount||0);
-    if(!Number.isInteger(discount)||discount<0||discount>100)throw new Error('Descuento inválido');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(body.start||'')||!/^\d{4}-\d{2}-\d{2}$/.test(body.end||'')||body.end<body.start)throw new Error('Fechas inválidas');
-    const values={business_id:body.business,title:text(body.title,100),description:text(body.description,500),discount,starts_on:body.start,ends_on:body.end,active:body.active!==false};
-    if(!values.title)throw new Error('Escribe el título de la oferta');
-    if(body.id){const old=await db.one('offers','id=eq.'+eq(body.id));if(!old || old.business_id!==body.business)throw new Error('Oferta no autorizada');await db.patch('offers','id=eq.'+eq(body.id),values);}else await db.insert('offers',values);
-    return {ok:true};
+  if (action === "offer-save") {
+    throw new Error(
+      "Publica tus ofertas desde Publicidad, con una promoción pagada y vigente."
+    );
   }
   if(action==='business-report'){
     const b=await db.one('businesses','id=eq.'+eq(body.business));if(!b?.approved)throw new Error('Negocio no disponible');

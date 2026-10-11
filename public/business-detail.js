@@ -75,6 +75,12 @@
     document.querySelector('#jd-reserve').onclick = () => reserveMultiple(id,[...selected.get(id)]);
     const back=[...document.querySelectorAll('.client-content > a.text-link')].find(el=>el.getAttribute('href')==='#/');
     if(back){back.classList.add('jd-back');back.innerHTML='<span aria-hidden="true">‹</span> Volver a explorar';}
+    const report = document.querySelector(".detail-report");
+    const services = document.querySelector(".jd-services");
+
+    if (report && services) {
+    services.after(report);
+    }
     renderTopRating(id);
   }
   function updateStats(stats) {
