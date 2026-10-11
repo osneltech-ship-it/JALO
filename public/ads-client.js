@@ -11,21 +11,41 @@
   const now=()=>Date.now()+offset;
   const valid=ad=>Date.parse(ad.endsAt)>now();
   const onOffers=()=>location.hash.replace(/\/$/,'')==='#/ofertas' && data.role==='cliente';
-  function reactionButtons(ad){return Object.entries(emojis).map(([key,[emoji,label]])=>{
-    const value=counts.find(r=>r.ad_id===ad.id && r.reaction===key);
-    return `<button type="button" data-ad="${esc(ad.id)}" data-reaction="${key}" aria-label="${label}" aria-pressed="${!!value?.mine}" class="${value?.mine?'is-active':''}"><span class="ja-reaction-emoji">${emoji}</span><span class="ja-reaction-label">${label}</span><small>${Number(value?.total || 0)}</small></button>`;
-  }).join('');}
-  function bindReactions(host){host.querySelectorAll('[data-reaction]').forEach(button=>button.onclick=async()=>{
-    if(reactionBusy.has(button.dataset.ad))return;reactionBusy.add(button.dataset.ad);
-    button.disabled=true;
+  const reactionPaths={
+    heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+    like:'<path d="M7 10v11H3V10h4Zm0 0 5-7a2 2 0 0 1 2 2l-1 5h6a2 2 0 0 1 2 2l-2 7a3 3 0 0 1-3 2H7"/>',
+    laugh:'<circle cx="12" cy="12" r="9"/><path d="m6 9 2-1 2 1m4 0 2-1 2 1M7 13h10a5 5 0 0 1-10 0Z"/>',
+    wow:'<circle cx="12" cy="12" r="9"/><path d="M8 8v2m8-2v2"/><ellipse cx="12" cy="15" rx="2" ry="3"/>'
+  };
+  const vector=key=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${reactionPaths[key]}</svg>`;
+  const compact=value=>new Intl.NumberFormat('es-MX',{notation:value>=10000?'compact':'standard',maximumFractionDigits:1}).format(value);
+  function reactionButtons(ad){
+    const rows=counts.filter(r=>r.ad_id===ad.id),mine=rows.find(r=>r.mine)?.reaction;
+    const total=rows.reduce((n,r)=>n+Number(r.total || 0),0);
+    return `<div class="je-reaction-control"><button type="button" class="je-main ${mine?'is-active':''}" data-ad="${esc(ad.id)}" data-reaction="${mine || 'heart'}" aria-label="${mine?'Quitar tu reacción':'Me encanta'}" aria-pressed="${!!mine}">${vector(mine || 'heart')}<small>${compact(total)}</small></button><button type="button" class="je-more" aria-label="Elegir otra reacción" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><div class="je-picker" hidden>${Object.entries(emojis).map(([key,[,label]])=>`<button type="button" data-ad="${esc(ad.id)}" data-reaction="${key}" class="${mine===key?'is-active':''}" aria-label="${label}" title="${label}" aria-pressed="${mine===key}">${vector(key)}</button>`).join('')}</div></div>`;
+  }
+  async function react(id,reaction){
+    if(reactionBusy.has(id))return;reactionBusy.add(id);
+    document.querySelectorAll(`[data-reactions-for="${id}"] button`).forEach(b=>b.disabled=true);
     try{
-      const result=await wf('ad-react',{id:button.dataset.ad,reaction:button.getAttribute('aria-pressed')==='true'?null:button.dataset.reaction});
-      counts=counts.filter(r=>r.ad_id!==button.dataset.ad).concat(result.reactions || []);
-      document.querySelectorAll(`[data-reactions-for="${button.dataset.ad}"]`).forEach(group=>{
-        const ad=items.find(r=>r.id===button.dataset.ad);if(ad){group.innerHTML=reactionButtons(ad);bindReactions(group);}
+      const result=await wf('ad-react',{id,reaction});
+      counts=counts.filter(r=>r.ad_id!==id).concat(result.reactions || []);
+      document.querySelectorAll(`[data-reactions-for="${id}"]`).forEach(group=>{
+        const ad=items.find(r=>r.id===id);if(ad){group.innerHTML=reactionButtons(ad);bindReactions(group);}
       });
-    }catch(error){cloudError(error);button.disabled=false;}finally{reactionBusy.delete(button.dataset.ad);}
-  });}
+    }catch(error){cloudError(error);}finally{reactionBusy.delete(id);document.querySelectorAll(`[data-reactions-for="${id}"] button`).forEach(b=>b.disabled=false);}
+  }
+  function bindReactions(host){
+    host.querySelectorAll('[data-reaction]').forEach(button=>button.onclick=()=>react(button.dataset.ad,button.getAttribute('aria-pressed')==='true'?null:button.dataset.reaction));
+    host.querySelectorAll('.je-more').forEach(button=>button.onclick=()=>{
+      const picker=button.parentElement.querySelector('.je-picker'),open=picker.hidden;
+      document.querySelectorAll('.je-picker').forEach(p=>p.hidden=true);
+      document.querySelectorAll('.je-more').forEach(b=>b.setAttribute('aria-expanded','false'));
+      picker.hidden=!open;button.setAttribute('aria-expanded',String(open));
+    });
+  }
+  document.addEventListener('pointerdown',event=>{if(event.target.closest('.je-reaction-control'))return;document.querySelectorAll('.je-picker').forEach(p=>p.hidden=true);document.querySelectorAll('.je-more').forEach(b=>b.setAttribute('aria-expanded','false'));});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelectorAll('.je-picker:not([hidden])').forEach(p=>{p.hidden=true;const button=p.parentElement.querySelector('.je-more');button.setAttribute('aria-expanded','false');button.focus();event.preventDefault();event.stopPropagation();});},true);
   function media(ad,reel=false){
     if(ad.media_type!=='video')return `<img src="${esc(ad.mediaURL)}" alt="${esc(ad.title)}" loading="lazy">`;
     if(!reel && ad.thumbnailURL)return `<img src="${esc(ad.thumbnailURL)}" alt="Vista previa de ${esc(ad.title)}" loading="lazy">`;
@@ -86,6 +106,17 @@
   }
   function bindPlayer(){
     if(!player)return;bindReactions(player);
+    player.querySelectorAll('.jr-media').forEach(media=>{
+      let lastTap=0,lastX=0,lastY=0;
+      media.onpointerup=event=>{
+        const time=Date.now(),double=time-lastTap<320 && Math.hypot(event.clientX-lastX,event.clientY-lastY)<25;
+        lastTap=time;lastX=event.clientX;lastY=event.clientY;if(!double)return;lastTap=0;
+        const article=media.closest('.jr-item'),id=article.dataset.reelId;
+        if(!counts.some(r=>r.ad_id===id && r.mine && r.reaction==='heart'))react(id,'heart');
+        article.querySelector('.je-heart-burst')?.remove();
+        const burst=document.createElement('span');burst.className='je-heart-burst';burst.innerHTML=vector('heart');burst.setAttribute('aria-hidden','true');media.appendChild(burst);setTimeout(()=>burst.remove(),750);
+      };
+    });
     player.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>{
       const state={...history.state};delete state.jaloAdsOverlay;
       history.replaceState(state,'',`#/negocio/${encodeURIComponent(button.dataset.visit)}`);

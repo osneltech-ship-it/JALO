@@ -1,0 +1,32 @@
+/* Después de reels-v2.css. Iconos vectoriales; sin comentarios. */
+.ja-reactions .je-reaction-control{position:relative;display:flex;align-items:center;gap:5px}
+.ja-reactions .je-reaction-control button{border:0;box-shadow:none;background:transparent;min-height:44px;border-radius:0;padding:8px;display:flex;align-items:center;justify-content:center;color:#335548;cursor:pointer}
+.je-reaction-control svg{width:24px;height:24px;display:block;flex-shrink:0}
+.ja-reactions .je-main{gap:7px}
+.ja-reactions .je-main small{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.ja-reactions .je-reaction-control .is-active{color:#00a875;background:transparent;border:0;box-shadow:none}
+.je-main.is-active svg{fill:currentColor}
+.ja-reactions .je-more{opacity:.65}
+.ja-reactions .je-picker{position:absolute;z-index:8;bottom:calc(100% + 8px);left:0;display:flex;padding:4px;border-radius:24px;background:#fff;border:1px solid #e3ece7;box-shadow:0 8px 25px #08251a26;gap:1px}
+.ja-reactions .je-picker[hidden]{display:none!important}
+.ja-reactions .je-picker button{width:44px;height:44px;border-radius:50%;padding:10px}
+.ja-reactions .je-picker button:hover,.ja-reactions .je-picker button:focus-visible{background:#edf7f2}
+.jr-actions.ja-reactions{right:13px;bottom:125px;display:block;width:44px}
+.jr-actions .je-reaction-control{flex-direction:column;gap:5px}
+.jr-actions.ja-reactions .je-reaction-control button{color:white;background:transparent;border:0;box-shadow:none;backdrop-filter:none;width:44px;min-height:44px;border-radius:0;text-shadow:0 1px 8px #0008}
+.jr-actions.ja-reactions .je-main{flex-direction:column;gap:5px;padding:4px}
+.jr-actions .je-main svg{width:29px;height:29px;filter:drop-shadow(0 1px 4px #0005)}
+.jr-actions .je-main small{font-size:11px;font-weight:500}
+.jr-actions.ja-reactions .je-main.is-active{color:#37d8a1}
+.jr-actions .je-more svg{width:22px;height:22px}
+.jr-actions .je-picker{left:auto;right:53px;bottom:7px;background:#10251eeF;border:1px solid #ffffff20;border-radius:28px;box-shadow:0 8px 24px #0004;backdrop-filter:blur(16px)}
+.jr-actions.ja-reactions .je-picker button{border-radius:50%;padding:10px}
+.jr-actions.ja-reactions .je-picker button.is-active{color:#37d8a1}
+.jr-actions.ja-reactions .je-picker button:hover,.jr-actions.ja-reactions .je-picker button:focus-visible{background:#ffffff12}
+.jr-caption{padding-right:70px!important}
+.jr-media{position:relative;touch-action:pan-y}
+.je-heart-burst{position:absolute;left:50%;top:50%;pointer-events:none;transform:translate(-50%,-50%);color:#36d9a0;animation:je-heart-pop .75s ease-out both}
+.je-heart-burst svg{width:88px;height:88px;fill:currentColor;filter:drop-shadow(0 4px 14px #0003)}
+.ja-reactions button:focus-visible{outline:2px solid #37d8a1;outline-offset:3px}
+@keyframes je-heart-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-12deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.je-heart-burst{animation:none}}
