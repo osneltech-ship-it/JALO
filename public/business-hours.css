@@ -1,0 +1,24 @@
+.jh-hours{margin:12px 14px;border:1px solid #dbe9e1;border-radius:15px;background:#f8fbf9;color:#153e2d;overflow:hidden;font-size:12px}
+.jh-hours summary{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;list-style:none;min-height:58px;-webkit-tap-highlight-color:transparent}
+.jh-hours summary::-webkit-details-marker{display:none}
+.jh-hours summary:focus-visible{outline:2px solid #00a876;outline-offset:-3px;border-radius:14px}
+.jh-clock{display:grid;place-items:center;width:33px;height:33px;flex-shrink:0;background:#e6f3ec;border-radius:11px;color:#07875e}
+.jh-clock svg{width:19px;height:19px}
+.jh-summary{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.jh-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jh-top>strong{font-size:12px;font-weight:650}
+.jh-status{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:550;color:#66786d}
+.jh-status i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.jh-open{color:#008359}.jh-closed{color:#78695c}
+.jh-today{font-size:12px;font-variant-numeric:tabular-nums;color:#51665a}
+.jh-chevron{width:17px;height:17px;flex-shrink:0;color:#738479;transition:transform .2s}
+.jh-hours[open] .jh-chevron{transform:rotate(180deg)}
+.jh-week{padding:2px 10px 10px;border-top:1px solid #e3ece6;animation:jh-reveal .2s ease-out}
+.jh-week-title{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#738477;padding:10px 6px 6px}
+.jh-day{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 7px;border-radius:8px;font-size:12px}
+.jh-day>span{display:flex;align-items:center;gap:6px}.jh-day strong{font-size:11px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.jh-day.is-today{background:#e5f4ec;color:#006b48}.jh-day.is-today strong{font-weight:650}
+.jh-day small{font-size:9px;border:1px solid #00855c2b;border-radius:5px;padding:1px 4px}
+.jh-week p{margin:9px 6px 0!important;font-size:10px!important;line-height:1.4;color:#7a897e}
+@keyframes jh-reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.jh-week{animation:none}.jh-chevron{transition:none}}
