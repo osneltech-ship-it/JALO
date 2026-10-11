@@ -28,7 +28,7 @@ return {
   avatar,
   ...experience,
 
-  businessRatings: await db.rpc("jalo_business_ratings"),
+  businessRatings: await db.rpc("jalo_business_feedback_stats"),
 };
 }
 export async function clientAction(action,body,a){

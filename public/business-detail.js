@@ -12,8 +12,9 @@
   ).sort((a,b) => starts(b)-starts(a));
   const summary = id => (data.businessRatings || []).find(r => r.business_id === id);
   function badge(id) {
-    const r = summary(id), count = Number(r?.total || 0);
-    return `<span class="jd-rating"><span aria-hidden="true">★</span> <strong>${count ? Number(r.average).toFixed(1) : '5.0'}</strong> <small>${count ? `(${count} opiniones)` : '· inicial'}</small></span>`;
+    const r=summary(id), count=Number(r?.total || 0),votes=Number(r?.votes || 0);
+    const average=r ? Number(r.average).toFixed(1) : '5.0';
+    return `<span class="jd-rating" data-business="${esc(id)}"><span aria-hidden="true">★</span> <strong>${average}</strong> <small>${count ? `(${count} opiniones)` : votes ? '· sin comentarios' : '· inicial'}</small></span>`;
   }
   clientCard = function(b) {
     const t = document.createElement('template'); t.innerHTML = baseCard(b);
@@ -21,6 +22,11 @@
     t.content.querySelector('.market-cover')?.insertAdjacentHTML('beforeend',badge(b.id));
     return t.innerHTML;
   };
+  function mapURL(b) {
+    const valid = b.lat!==null && b.lat!==undefined && b.lng!==null && b.lng!==undefined && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
+    const query=valid ? `${Number(b.lat)},${Number(b.lng)}` : `${b.address || b.name}, Navojoa, Sonora, México`;
+    return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
+  }
   function showDetail(id) {
     const b = find(id);
     if (!b || isBlocked(b) || isGuest()) return;
@@ -41,7 +47,7 @@
         <button class="jd-share" type="button" aria-label="Compartir negocio">${icon('share')}</button>
       </div>
       <p class="jd-description">${esc(b.description || '')}</p>
-      <div class="jd-contact"><span>${icon('pin')}${esc(b.address || 'Navojoa')}</span>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}</div>
+      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}</div>
       <div class="jd-customer-rating" id="jd-top-rating"></div>
     </section>`;
     layout.outerHTML = `<section class="jd-services"><div class="jd-section-title"><h2>Elige tus servicios</h2><span>Pago en el local</span></div>
@@ -67,83 +73,104 @@
       document.querySelector('#jd-reserve').disabled = !items.length;
     });
     document.querySelector('#jd-reserve').onclick = () => reserveMultiple(id,[...selected.get(id)]);
+    const back=[...document.querySelectorAll('.client-content > a.text-link')].find(el=>el.getAttribute('href')==='#/');
+    if(back){back.classList.add('jd-back');back.innerHTML='<span aria-hidden="true">‹</span> Volver a explorar';}
     renderTopRating(id);
   }
+  function updateStats(stats) {
+    if (!stats) return;
+    data.businessRatings = (data.businessRatings || []).filter(r=>r.business_id!==stats.business_id);
+    data.businessRatings.push(stats);
+    document.querySelectorAll('.jd-rating[data-business]').forEach(el=>{
+      if(el.dataset.business===stats.business_id)el.outerHTML=badge(stats.business_id);
+    });
+  }
   function paintStars(value) {
-    draftRating = Number(value);
-    document.querySelectorAll('#jd-top-rating input').forEach(input => {
-      input.checked = Number(input.value) === draftRating;
+    draftRating=Number(value);
+    document.querySelectorAll('#jd-top-rating input').forEach(input=>{
+      input.checked=Number(input.value)===draftRating;
       input.closest('label').classList.toggle('is-gold',Number(input.value)<=draftRating);
     });
-    const valueLabel = document.querySelector('#jd-star-value');
-    if (valueLabel) valueLabel.textContent = draftRating ? `${draftRating} de 5` : 'Selecciona';
+    const label=document.querySelector('#jd-star-value');
+    if(label)label.textContent=draftRating?`${draftRating} de 5`:'Selecciona tus estrellas';
   }
+  let savedRating=0, ratingBusy=false, commentsPage=1, serverOffset=0, ratingRevision=0;
+  const serverTime=()=>Date.now()+serverOffset;
   function renderTopRating(id) {
-    const host = document.querySelector('#jd-top-rating'); if (!host) return;
-    const eligible = ownPast(id);
-    reviewAppointment = eligible[0]?.id || '';
-    draftRating = 0;
-    host.innerHTML = `<div><strong>Tu opinión</strong><small>${eligible.length ? 'Elige tus estrellas y escribe abajo tu experiencia.' : 'Disponible después de tu primera cita.'}</small></div><fieldset class="jd-stars" ${eligible.length ? '' : 'disabled'}><legend class="jd-sr">Tu calificación</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="jd-rating" value="${n}"><span aria-hidden="true">★</span><span class="jd-sr">${n} estrellas</span></label>`).join('')}</fieldset><span id="jd-star-value">Selecciona</span>`;
-    host.querySelectorAll('input').forEach(input => input.onchange = () => paintStars(input.value));
-  }
-  function configureComposer(id) {
-    const form = document.querySelector('#jd-review-form'); if (!form) return;
-    const picker = form.querySelector('[name="appointment"]');
-    function update() {
-      reviewAppointment = picker.value;
-      const old = reviewItems.find(r => r.appointment_id===reviewAppointment && r.customer_id===data.me.id);
-      const locked = old && Date.now() >= Date.parse(old.created_at)+3600000;
-      form.querySelector('textarea').value = old?.comment || '';
-      form.querySelector('textarea').disabled = !!locked;
-      form.querySelector('[type="submit"]').disabled = !!locked;
-      document.querySelectorAll('#jd-top-rating input').forEach(input => input.disabled = !!locked);
-      paintStars(old?.rating || 0);
-      form.querySelector('.jd-edit-note').textContent = locked ? 'Tu opinión ya fue publicada. El plazo de edición terminó.' : 'Puedes editar o eliminar tu comentario durante la primera hora.';
-    }
-    picker.onchange = update; update();
-    form.onsubmit = async event => {
-      event.preventDefault();
-      if (!draftRating) return toast('Selecciona las estrellas en la parte superior.');
-      const button = form.querySelector('[type="submit"]'); button.disabled=true;
+    const host=document.querySelector('#jd-top-rating');if(!host)return;
+    savedRating=0;draftRating=0;commentsPage=1;
+    const eligible=ownPast(id).length>0;
+    host.innerHTML=`<form id="jd-review-form" class="jd-composer jd-composer-top"><div class="jd-composer-heading"><strong>Comparte tu experiencia</strong><small>${eligible?'Las estrellas se guardan al seleccionarlas.':'Disponible después de tu primera cita.'}</small></div><div class="jd-stars-row"><fieldset class="jd-stars" ${eligible?'':'disabled'}><legend class="jd-sr">Tu calificación</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="jd-rating" value="${n}"><span aria-hidden="true">★</span><span class="jd-sr">${n} estrellas</span></label>`).join('')}</fieldset><span id="jd-star-value">Selecciona tus estrellas</span></div>${eligible?'<textarea required minlength="3" maxlength="1500" rows="2" placeholder="Escribe tu experiencia…"></textarea><div><small class="jd-edit-note">Cada comentario conserva sus estrellas originales.</small><button class="primary" type="submit" disabled>Publicar</button></div>':''}</form>`;
+    const form=host.querySelector('form');
+    host.querySelectorAll('input').forEach(input=>input.onchange=async()=>{
+      if(ratingBusy)return;ratingRevision++;const previous=savedRating;
+      ratingBusy=true;paintStars(input.value);
+      host.querySelectorAll('input').forEach(el=>el.disabled=true);
+      const submit=form.querySelector('[type="submit"]');if(submit)submit.disabled=true;
+      document.querySelector('#jd-star-value').textContent='Guardando…';
       try {
-        await wf('review-save',{appointment:reviewAppointment,action:'comentar',rating:draftRating,text:form.querySelector('textarea').value.trim()});
-        await refreshCloud(false); route(); toast('Tu experiencia fue publicada.');
-      } catch(error) {cloudError(error);button.disabled=false;}
+        const result=await wf('rating-save',{business:id,rating:draftRating});
+        updateStats(result.stats);if(!host.isConnected)return;savedRating=draftRating;paintStars(savedRating);
+        document.querySelector('#jd-star-value').textContent=`${savedRating} de 5 · guardado`;
+      }catch(error){if(host.isConnected)paintStars(previous);cloudError(error);}
+      finally{ratingBusy=false;if(host.isConnected){host.querySelectorAll('input').forEach(el=>el.disabled=false);if(submit)submit.disabled=!savedRating;}}
+    });
+    form.onsubmit=async event=>{
+      event.preventDefault();if(ratingBusy || !savedRating)return toast('Primero guarda tu calificación.');
+      const button=form.querySelector('[type="submit"]'),textarea=form.querySelector('textarea');button.disabled=true;
+      try {
+        const result=await wf('review-save',{business:id,action:'comentar',text:textarea.value.trim()});
+        updateStats(result.stats);textarea.value='';commentsPage=1;
+        await loadBusinessReviews(id,'#wfpublicreviews',false);toast('Comentario publicado.');
+      }catch(error){cloudError(error);}finally{if(button.isConnected)button.disabled=false;}
     };
   }
-  loadBusinessReviews = async function(id,selector,ownerView) {
-    if (ownerView || data.role!=='cliente') return baseReviews(id,selector,ownerView);
-    const result = await wf('reviews',{business:id});
-    if (!location.hash.includes(`/negocio/${encodeURIComponent(id)}`) && !location.hash.includes(`/negocio/${id}`)) return;
-    const host=document.querySelector(selector); if (!host) return;
-    reviewItems=result.items || []; reviewBusiness=id;
-    const eligible=ownPast(id);
+  async function editComment(r,id) {
+    modal(`<form id="jd-edit-comment"><h2>Editar comentario</h2><p class="jd-hint">Se conservan las ${r.rating || '—'} estrellas originales.</p><textarea name="text" required minlength="3" maxlength="1500" rows="4">${esc(r.comment)}</textarea><button type="submit" class="primary full">Guardar cambios</button></form>`);
+    const form=document.querySelector('#jd-edit-comment');
+    form.onsubmit=async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;try{
+      const result=await wf('review-save',{business:id,review:r.id,action:'comentar',text:form.elements.text.value.trim()});
+      updateStats(result.stats);closeModal();await loadBusinessReviews(id,'#wfpublicreviews',false);
+    }catch(error){cloudError(error);button.disabled=false;}};
+  }
+  async function removeComment(r,id) {
+    modal('<h2>¿Eliminar tu comentario?</h2><p class="jd-hint">Tu calificación del negocio se conserva.</p><button id="jd-remove-comment" class="primary full">Eliminar comentario</button>');
+    document.querySelector('#jd-remove-comment').onclick=async event=>{event.currentTarget.disabled=true;try{
+      const result=await wf('review-save',{business:id,review:r.id,action:'eliminar'});
+      updateStats(result.stats);closeModal();await loadBusinessReviews(id,'#wfpublicreviews',false);
+    }catch(error){cloudError(error);if(event.target.isConnected)event.target.disabled=false;}};
+  }
+  let feedbackLoading=false;
+  loadBusinessReviews=async function(id,selector,ownerView){
+    if(ownerView || data.role!=='cliente')return baseReviews(id,selector,ownerView);
+    const revision=ratingRevision;
+    const result=await wf('reviews',{business:id,page:commentsPage});
+    if(result.serverNow)serverOffset=Date.parse(result.serverNow)-Date.now();
+    if(!location.hash.includes(`/negocio/${id}`) && !location.hash.includes(`/negocio/${encodeURIComponent(id)}`))return;
+    const host=document.querySelector(selector);if(!host)return;
+    updateStats(result.stats);reviewItems=result.items || [];reviewBusiness=id;
+    if(!ratingBusy && revision===ratingRevision){savedRating=Number(result.myRating || 0);paintStars(savedRating);const submit=document.querySelector('#jd-review-form [type="submit"]');if(submit)submit.disabled=!savedRating;}
     host.classList.add('jd-comments');
-    host.innerHTML=`<div class="jd-section-title"><h2>Experiencias de clientes</h2>${badge(id)}</div>
-      ${eligible.length ? `<form id="jd-review-form" class="jd-composer"><label>Tu visita<select name="appointment">${eligible.map(a=>`<option value="${esc(a.id)}">${esc(a.service)} · ${esc(prettyDate(a.date))}</option>`).join('')}</select></label><textarea required minlength="3" maxlength="1500" rows="3" placeholder="¿Cómo fue tu experiencia?"></textarea><div><small class="jd-edit-note"></small><button class="primary" type="submit">Publicar</button></div></form>` : '<p class="jd-hint">Reserva una cita para compartir tu experiencia después de tu visita.</p>'}
-      <div class="jd-comment-list">${reviewItems.map(r=>{
-        const mine=r.customer_id===data.me.id, editable=mine && Date.now()<Date.parse(r.created_at)+3600000;
-        const counts=(result.reactions || []).filter(x=>x.review_id===r.id);
-        return `<article class="jd-comment"><div class="jd-comment-avatar">${esc((r.customer_name || 'J').slice(0,1))}</div><div class="jd-comment-main"><div class="jd-comment-bubble"><strong>${esc(r.customer_name || 'Cliente')}</strong>${r.rating ? `<span class="jd-comment-stars" aria-label="${Number(r.rating)} de 5">${'★'.repeat(Number(r.rating))}<span>${'★'.repeat(5-Number(r.rating))}</span></span>` : ''}<p>${esc(r.comment)}</p></div><div class="jd-comment-meta"><time>${esc(wfDate(r.created_at))}</time>${editable ? `<button type="button" data-edit="${esc(r.appointment_id)}">Editar</button><button type="button" data-delete="${esc(r.appointment_id)}">Eliminar</button>` : ''}</div><div class="jd-reactions">${Object.entries(reactions).map(([key,[emoji,label]])=>{
-          const value=counts.find(x=>x.reaction===key);
-          return `<button type="button" aria-label="${label}" aria-pressed="${!!value?.mine}" data-review="${esc(r.id)}" data-reaction="${key}" class="${value?.mine?'is-active':''}">${emoji}<small>${Number(value?.total || 0)}</small></button>`;
-        }).join('')}</div>${r.response ? `<div class="jd-owner-reply"><strong>${esc(find(id)?.name || 'Negocio')}</strong><p>${esc(r.response)}</p></div>` : ''}</div></article>`;
-      }).join('') || '<p class="jd-hint">Sé la primera persona en compartir tu experiencia.</p>'}</div>`;
-    configureComposer(id);
-    host.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{
-      const picker=host.querySelector('[name="appointment"]'); if (!picker)return;
-      picker.value=button.dataset.edit;picker.dispatchEvent(new Event('change'));
-      host.querySelector('textarea').focus();
-    });
-    host.querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>deleteBusinessReview(button.dataset.delete));
-    host.querySelectorAll('[data-reaction]').forEach(button=>button.onclick=async()=>{
-      button.disabled=true;
-      try {
-        await wf('review-react',{review:button.dataset.review,reaction:button.getAttribute('aria-pressed')==='true'?null:button.dataset.reaction});
-        await loadBusinessReviews(id,selector,false);
-      } catch(error){cloudError(error);button.disabled=false;}
-    });
+    host.innerHTML=`<div class="jd-section-title"><h2>Experiencias de clientes</h2>${badge(id)}</div><div class="jd-comment-list">${reviewItems.map(r=>{
+      const editable=r.customer_id===data.me.id && serverTime()<Date.parse(r.created_at)+3600000;
+      const counts=(result.reactions || []).filter(x=>x.review_id===r.id);
+      return `<article class="jd-comment"><div class="jd-comment-avatar">${esc((r.customer_name || 'J').slice(0,1))}</div><div class="jd-comment-main"><div class="jd-comment-bubble"><strong>${esc(r.customer_name || 'Cliente')}</strong>${r.rating?`<span class="jd-comment-stars">${'★'.repeat(Number(r.rating))}<span>${'★'.repeat(5-Number(r.rating))}</span></span>`:''}<p>${esc(r.comment)}</p></div><div class="jd-comment-meta"><time>${esc(wfDate(r.created_at))}</time>${editable?`<button type="button" data-edit="${esc(r.id)}">Editar</button><button type="button" data-delete="${esc(r.id)}">Eliminar</button>`:''}</div><div class="jd-reactions">${Object.entries(reactions).map(([key,[emoji,label]])=>{const v=counts.find(x=>x.reaction===key);return `<button type="button" aria-label="${label}" aria-pressed="${!!v?.mine}" data-review="${esc(r.id)}" data-reaction="${key}" class="${v?.mine?'is-active':''}">${emoji}<small>${Number(v?.total || 0)}</small></button>`;}).join('')}</div>${r.response?`<div class="jd-owner-reply"><strong>${esc(find(id)?.name || 'Negocio')}</strong><p>${esc(r.response)}</p></div>`:''}</div></article>`;
+    }).join('') || '<p class="jd-hint">Todavía no hay comentarios.</p>'}</div><div class="jd-comment-pagination"><button type="button" id="jd-comments-prev" ${commentsPage<=1?'disabled':''}>Anterior</button><span>${commentsPage}</span><button type="button" id="jd-comments-next" ${commentsPage*30>=Number(result.stats?.total || 0)?'disabled':''}>Siguiente</button></div>`;
+    host.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>editComment(reviewItems.find(r=>r.id===button.dataset.edit),id));
+    host.querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>removeComment(reviewItems.find(r=>r.id===button.dataset.delete),id));
+    host.querySelectorAll('[data-reaction]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{
+      await wf('review-react',{business:id,review:button.dataset.review,reaction:button.getAttribute('aria-pressed')==='true'?null:button.dataset.reaction});
+      await loadBusinessReviews(id,selector,false);
+    }catch(error){cloudError(error);button.disabled=false;}});
+    host.querySelector('#jd-comments-prev').onclick=()=>{commentsPage--;loadBusinessReviews(id,selector,false).catch(cloudError);};
+    host.querySelector('#jd-comments-next').onclick=()=>{commentsPage++;loadBusinessReviews(id,selector,false).catch(cloudError);};
   };
+  setInterval(async()=>{
+    if(document.hidden || feedbackLoading || ratingBusy || document.querySelector('#modal[open]') || data.role!=='cliente' || isGuest())return;
+    const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
+    if(page!=='negocio' || !document.querySelector('#wfpublicreviews'))return;
+    feedbackLoading=true;try{await loadBusinessReviews(decodeURIComponent(id),'#wfpublicreviews',false);}catch{}finally{feedbackLoading=false;}
+  },15000);
   async function reserveMultiple(id,indices) {
     const b=find(id); if (!b || !indices.length)return;
     const items=indices.map(i=>b.services[i]);

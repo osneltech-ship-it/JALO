@@ -337,7 +337,22 @@ async function jaloLoadNoticePage(page = 1) {
   list.innerHTML = '<p class="jalo-notice-status">Cargando avisos…</p>';
 
   try {
-    const inbox = await cloudAPI("notification-inbox", { page });
+    let inbox = await cloudAPI("notification-inbox", { page });
+
+    // Marca lo que existía al consultar la bandeja; los avisos nuevos
+    // que lleguen después conservan su estado sin leer.
+    const boundary = (inbox.items || []).reduce((latest, notice) => {
+      const date = Date.parse(notice.created_at);
+      return Number.isFinite(date) && date > latest ? date : latest;
+    }, 0);
+
+    if (inbox.unread && boundary && jaloNoticeDialog === dialog) {
+      await cloudAPI("notification-read", {
+        before: new Date(boundary + 1).toISOString(),
+      });
+      inbox = await cloudAPI("notification-inbox", { page });
+    }
+
 
     if (jaloNoticeDialog !== dialog) return;
 
@@ -475,7 +490,7 @@ notifications = async function () {
 
       <div class="jalo-notice-toolbar">
         <span>Actividad reciente</span>
-        <button class="jalo-read-all">Marcar todas como leídas</button>
+        <button class="jalo-read-all" hidden>Marcar todas como leídas</button>
       </div>
 
       <div class="jalo-notice-list"></div>

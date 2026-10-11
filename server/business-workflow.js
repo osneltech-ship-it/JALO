@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import * as db from "./db.js";
+import { feedbackWorkflow } from "./feedback.js";
 import {
   text,
   phone,
@@ -148,6 +149,17 @@ export async function businessWorkflow(
   visitor,
 ) {
   if (!action.startsWith("biz-")) return null;
+
+    const feedbackResult = await feedbackWorkflow(
+    action,
+    body,
+    a,
+    live,
+  );
+
+  if (feedbackResult !== null) {
+    return feedbackResult;
+  }
 
   /* Solicitud pública: todavía no crea una cuenta */
 

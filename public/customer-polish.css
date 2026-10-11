@@ -1,0 +1,46 @@
+/* Cargar al final de las hojas de estilo. */
+.jd-customer-rating{display:block;padding:12px;background:linear-gradient(120deg,#f0f8f1,#fffaf0)}
+.jd-composer-top{margin:0;padding:0;border:0;background:transparent;gap:8px}
+.jd-composer-heading strong{display:block;color:#224633;font-size:14px}
+.jd-composer-heading small{display:block;margin-top:3px;font-size:11px;color:#6e826f}
+.jd-stars-row{display:flex;align-items:center;gap:10px}
+.jd-composer-top .jd-stars label{width:40px;height:42px}
+.jd-composer-top textarea{padding:10px 11px;border:1px solid #d7e5d8;background:#fff;font-size:16px}
+.jd-comment-pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px;color:#69816c;font-size:12px}
+.jd-comment-pagination button{min-height:34px;padding:6px 10px;border:1px solid #dfe9e0;border-radius:9px;background:#f5f9f4;color:#26744e;font-size:11px}
+.jd-comment-pagination button:disabled{opacity:.4}
+.jd-back{display:inline-flex!important;align-items:center;gap:7px;margin:3px 0 8px!important;padding:6px 12px!important;min-height:36px;border:1px solid #d8e6da;border-radius:12px;background:#fffffff0;color:#0e714d!important;font-size:12px!important;font-weight:650;text-decoration:none!important;box-shadow:0 2px 8px #164b2610}
+.jd-back>span{font-size:24px;line-height:1}
+.jd-contact .jd-map-link{color:#0b7752;text-decoration:none;line-height:1.45}
+.jalo-read-all[hidden]{display:none!important}
+.jp-confirm,.jp-report-card,.jp-report-history,.jp-empty{max-width:650px;margin:8px auto;padding:15px;border:1px solid #dce8dc;border-radius:17px;background:#fffffff5;box-shadow:0 5px 20px #153d2710;color:#264631}
+.jp-confirm-heading{display:flex;align-items:center;gap:10px}
+.jp-confirm-heading>span{display:grid;place-items:center;width:39px;height:39px;flex-shrink:0;border-radius:12px;background:#e5f5e9;color:#087c50}
+.jp-confirm-heading svg{width:21px;height:21px}
+.jp-confirm-heading h1{margin:0;color:#193e2b;font-size:19px;letter-spacing:-.5px;line-height:1.25}
+.jp-confirm-heading p{margin:3px 0 0;color:#72816d;font-size:12px}
+.jp-confirm-service{display:grid;gap:5px;margin:14px 0;padding:12px;border-radius:12px;background:#f1f7ee}
+.jp-confirm-service strong{font-size:14px}.jp-confirm-service>span{font-size:13px;color:#0c7951}.jp-confirm-service small{font-size:11px;color:#75806c}
+.jp-confirm-payment{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 1px 11px;border-bottom:1px solid #e3ebe0;font-size:12px;color:#75816e}
+.jp-confirm-payment strong{font-size:17px;color:#0d7750;white-space:nowrap}
+.jp-notes{margin:9px 0;padding:9px;background:#faf8f0;border-radius:9px;color:#7e775a;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.jp-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.jp-confirm-actions>*{display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;margin:0;padding:8px!important;border-radius:11px;font-size:12px!important;text-align:center;text-decoration:none}
+.jp-confirm-actions svg{width:16px;height:16px}.jp-confirm-actions .primary{background:#087c54}.jp-confirm-actions .secondary{background:#f5f8f1;border:1px solid #dfe7d7;color:#39774e}
+.jp-business-link{display:block;width:max-content;margin:11px auto 0;color:#607e61;font-size:12px;text-decoration:none}
+.jp-calendar-options{display:grid;gap:8px;margin-top:15px}.jp-muted{font-size:12px;color:#74836e;line-height:1.5}
+.jp-reports,.jp-loyalty-page{max-width:900px;margin:0 auto}
+.jp-page-heading{margin:5px 0 12px}.jp-page-heading h1{margin:0;color:#1c452f;font-size:21px;letter-spacing:-.6px;line-height:1.25}.jp-page-heading p{margin:4px 0 0;color:#718069;font-size:12px}
+.jp-report-card{display:grid;gap:10px}.jp-report-card label{margin:0;color:#62785f;font-size:12px}.jp-report-card select,.jp-report-card textarea{margin-top:5px;font-size:16px;border-radius:10px}.jp-report-card textarea{min-height:100px}.jp-report-card>.primary{min-height:42px;background:#087c54;border-radius:11px;font-size:13px}
+.jp-report-business{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #dce8d7;border-radius:12px;background:#f1f7ee}.jp-report-business>img,.jp-report-business>span:first-child{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#dfefdf;color:#3d7d51}.jp-report-business>div{flex:1;min-width:0}.jp-report-business small{display:block;color:#839079;font-size:10px}.jp-report-business strong{display:block;margin-top:3px;font-size:14px}.jp-report-business p{margin:3px 0 0;font-size:11px;color:#718069}
+.jp-report-history h2{margin:0 0 8px;font-size:15px}.jp-report-history article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #edf1e9}.jp-report-history strong{display:block;font-size:12px}.jp-report-history article span{display:block;margin-top:3px;font-size:11px;color:#7b896f}.jp-report-history article>small{padding:4px 7px;border-radius:8px;background:#eef5e8;color:#71835b;font-size:10px;white-space:nowrap}
+.jp-loyalty-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.jp-loyalty-card{position:relative;overflow:hidden;padding:14px;border:1px solid #276547;border-radius:18px;background:radial-gradient(ellipse at 100% 0,#216d4a,transparent 70%),linear-gradient(140deg,#0b3526,#0d4932);box-shadow:0 6px 18px #00311e20;color:white}
+.jp-loyalty-head{display:flex;align-items:center;gap:9px}.jp-loyalty-logo{display:grid;place-items:center;flex:0 0 39px;height:39px;border:2px solid #ffffff7a;border-radius:50%;background:#e8f5e8;color:#116340;font-weight:700;overflow:hidden}.jp-loyalty-logo img{width:100%;height:100%;object-fit:cover}.jp-loyalty-head>div:nth-child(2){flex:1;min-width:0}.jp-loyalty-head small{color:#9fbd9a;font-size:10px}.jp-loyalty-head h2{margin:3px 0 0;font-size:15px;color:white}.jp-loyalty-head>span{padding:4px 6px;border:1px solid #d8bb6a55;border-radius:7px;color:#e0c578;font-size:9px}
+.jp-loyalty-reward{margin:13px 0 12px}.jp-loyalty-reward small{display:block;color:#a7c19e;font-size:10px}.jp-loyalty-reward strong{display:block;margin-top:4px;color:#f5e4a5;font-size:16px;line-height:1.3}
+.jp-loyalty-stamps{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.jp-loyalty-stamps>span{display:grid;place-items:center;width:31px;height:31px;border:1px dashed #82a28299;border-radius:50%;background:#ffffff08;color:#94b591;font-size:11px}.jp-loyalty-stamps .is-filled{border:1px solid #e0c274;background:linear-gradient(145deg,#f2de98,#caa755);color:#265335;font-weight:800;font-size:16px}
+.jp-loyalty-progress{height:4px;overflow:hidden;border-radius:20px;background:#ffffff15}.jp-loyalty-progress>span{display:block;height:100%;border-radius:20px;background:#e4c97a;transition:width .3s}
+.jp-loyalty-foot{display:flex;justify-content:space-between;gap:10px;margin:8px 0 12px;font-size:11px}.jp-loyalty-foot strong{color:#e1eacb}.jp-loyalty-foot>span{color:#a0bf98}
+.jp-loyalty-card>a{display:block;padding:9px 12px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0c;color:#f3e5b2;text-align:center;font-size:12px;text-decoration:none}.jp-loyalty-note{margin:11px 0;color:#748569;font-size:11px;line-height:1.5}.jp-empty{display:grid;gap:10px;justify-items:center;text-align:center;padding:24px}.jp-empty strong{font-size:15px}.jp-empty p{margin:0;color:#71856d;font-size:12px}.jp-empty a{text-decoration:none;font-size:13px}
+@media(max-width:350px){.jp-confirm-actions{grid-template-columns:1fr}.jd-composer-top .jd-stars label{width:35px}}
+@media(prefers-reduced-motion:reduce){.jp-loyalty-progress>span{transition:none}}
