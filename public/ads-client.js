@@ -53,7 +53,7 @@
   clientOffers=function(){
     if(isGuest())return needAccount();
     items=[];counts=[];page=1;hasMore=false;
-    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>Ofertas para tu próxima visita</h1><p>Descubre lo que los negocios tienen para ti.</p></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
+    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>¿Jalas con una oferta?</h1></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
     document.querySelector('#ja-open-reels').onclick=event=>{
       if(!items.some(valid))return toast('Todavía no hay anuncios activos.');
       openReels(items.find(valid).id,event.currentTarget);
