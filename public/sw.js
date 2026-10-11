@@ -1,59 +1,16 @@
-const CACHE = "jalo-interactions-v2";
-self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) =>
-        c.addAll([
-          "./",
-          "./index.html",
-          "./styles.css",
-          "./app.js",
-          "./platform.js",
-          "./platform.css",
-          "./release.css",
-          "./client.css",
-          "./client.js",
-          "./cloud.js",
-          "./logo-jalo.png",
-          "./icon.svg",
-          "./icon-192.png",
-          "./icon-512.png",
-          "./manifest.webmanifest",
-          "./business-workflow.js",
-        ]),
-      ),
-  );
-  self.skipWaiting();
+// JALO build c4a0be79a2f76ed17ca9
+const CACHE='jalo-auto-v3';
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('jalo-') && key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname.endsWith('/version.json'))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  try{const response=await fetch(req,{cache:'no-cache'});if(response.ok)await cache.put(req,response.clone());return response;}
+  catch{const cached=await cache.match(req);if(cached)return cached;if(req.mode==='navigate'){const home=await cache.match(new URL('./index.html',self.location.href).href)||await cache.match(new URL('./',self.location.href).href);if(home)return home;}return Response.error();}
+ })());
 });
-self.addEventListener("activate", (e) =>
-  e.waitUntil(
-    Promise.all([
-      caches
-        .keys()
-        .then((keys) =>
-          Promise.all(
-            keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)),
-          ),
-        ),
-      self.clients.claim(),
-    ]),
-  ),
-);
-self.addEventListener("fetch", (e) => {
-  if (new URL(e.request.url).pathname.startsWith("/api/")) return;
-  if (
-    e.request.method !== "GET" ||
-    new URL(e.request.url).origin !== location.origin
-  )
-    return;
-  e.respondWith(
-    fetch(e.request).catch(() =>
-      caches.match(e.request).then((r) => r || caches.match("./index.html")),
-    ),
-  );
-});
-
 self.addEventListener("push", (event) => {
   let p = { title: "JALO", body: "Tienes una novedad en JALO", url: "/" };
   try {
