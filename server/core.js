@@ -100,6 +100,11 @@ export const invoice = (row) => ({
   from: row.period_start,
   cutoff: row.cutoff,
   baseCents: Number(row.base_cents),
+  monthlyBaseCents: Number(
+  row.monthly_base_cents ?? row.base_cents
+  ),
+  adsCents: Number(row.ads_cents || 0),
+  cutoffInclusive: row.cutoff_inclusive === true,
   commissionCents: Number(row.commission_cents),
   bookedCents: Number(row.booked_cents),
   count: row.count,

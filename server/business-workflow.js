@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import * as db from "./db.js";
 import { feedbackWorkflow } from "./feedback.js";
 import { adsWorkflow } from "./ads.js";
+import { businessLedger } from "./business-ledger.js";
 import {
   text,
   phone,
@@ -151,6 +152,11 @@ export async function businessWorkflow(
 ) {
   if (!action.startsWith("biz-")) return null;
 
+    const ledgerResult = await businessLedger(action, body, a);
+
+    if (ledgerResult !== null) {
+      return ledgerResult;
+    }
   const adsResult = await adsWorkflow(action, body, a);
 
 if (adsResult !== null) {
