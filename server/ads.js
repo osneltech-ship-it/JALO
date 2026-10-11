@@ -6,13 +6,17 @@ const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.
 const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 const url=path=>process.env.SUPABASE_URL.replace(/\/$/,'')+'/storage/v1/object/public/jalo-ads/'+path.split('/').map(enc).join('/');
 export async function adsWorkflow(action,body,a){
-  if(!['biz-ads-feed','biz-ads-campaigns','biz-ad-upload','biz-ad-publish','biz-ad-react'].includes(action))return null;
+  if(!['biz-ads-feed','biz-ads-campaigns','biz-ad-upload','biz-ad-publish','biz-ad-react','biz-ad-view'].includes(action))return null;
   if(!a || a.disabled){const e=new Error('Inicia sesión para continuar');e.status=401;throw e;}
   if(action==='biz-ads-feed'){
     const page=Math.max(1,Math.min(10000,Math.trunc(Number(body.page)||1)));
     const rows=await db.rpc('jalo_ad_feed',{p_page:page});
-    const items=rows.slice(0,30).map(r=>({...r,mediaURL:url(r.media_path)}));
+    const items=rows.slice(0,30).map(r=>({...r,mediaURL:url(r.media_path),thumbnailURL:r.thumbnail_path?url(r.thumbnail_path):null}));
     return {items,page,hasMore:rows.length>30,reactions:items.length?await db.rpc('jalo_ad_counts',{p_actor:a.id,p_ads:items.map(r=>r.id)}):[],serverNow:new Date().toISOString()};
+  }
+  if(action==='biz-ad-view'){
+    if(!uuid(body.id))throw new Error('Anuncio inválido');
+    await db.rpc('jalo_ad_view',{p_actor:a.id,p_ad:body.id});return {ok:true};
   }
   if(action==='biz-ad-react'){
     if(!uuid(body.id))throw new Error('Anuncio inválido');
@@ -24,7 +28,7 @@ export async function adsWorkflow(action,body,a){
     const b=await db.one('businesses','id=eq.'+enc(body.business));
     if(!b || (a.role!=='creador' && (a.role!=='negocio' || b.owner_id!==a.id)))throw new Error('Negocio no autorizado');
     const promos=await db.rpc('jalo_ad_campaigns',{p_actor:a.id,p_business:b.id});
-    const items=promos.map(p=>({...p,ad:p.ad?{...p.ad,mediaURL:url(p.ad.media_path)}:null}));
+    const items=promos.map(p=>({...p,ad:p.ad?{...p.ad,mediaURL:url(p.ad.media_path),thumbnailURL:p.ad.thumbnail_path?url(p.ad.thumbnail_path):null}:null}));
     return {items};
   }
   if(!uuid(body.promotion))throw new Error('Promoción inválida');
@@ -39,5 +43,6 @@ export async function adsWorkflow(action,body,a){
   const discount=Number(body.discount || 0);
   if(!Number.isInteger(discount)||discount<0||discount>100)throw new Error('Descuento inválido');
   const id=await db.rpc('jalo_ad_save',{p_actor:a.id,p_promotion:body.promotion,p_title:text(body.title,100),p_description:text(body.description,1500),p_discount:discount,p_path:text(body.path,300),p_active:body.active!==false});
+  await db.rpc('jalo_ad_thumbnail',{p_actor:a.id,p_ad:id,p_path:body.thumbnailPath || null});
   return {ok:true,id};
 }

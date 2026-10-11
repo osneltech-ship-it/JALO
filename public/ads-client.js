@@ -4,15 +4,19 @@
   const previousWorkspace=businessWorkspace, previousRoute=route;
   let items=[],counts=[],page=1,hasMore=false,loading=false,offset=0,portalBusy=false;
   let player=null,observer=null,origin=null,muted=true,playingId=null;
+  const viewTimers=new Map(),seen=new Set(),reactionBusy=new Set();
+  function stopView(id){clearTimeout(viewTimers.get(id));viewTimers.delete(id);}
+  function startView(id){if(seen.has(id)||viewTimers.has(id)||document.hidden)return;viewTimers.set(id,setTimeout(async()=>{viewTimers.delete(id);if(!player||playingId!==id||document.hidden)return;const el=[...player.querySelectorAll('.jr-item')].find(x=>x.dataset.reelId===id),track=player.querySelector('.jr-track');if(!el||!track)return;const r=el.getBoundingClientRect(),t=track.getBoundingClientRect();if(Math.max(0,Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top))/r.height<.7)return;try{await wf('ad-view',{id});seen.add(id);}catch{}},3000));}
   const emojis={like:['👍','Me gusta'],heart:['💚','Me encanta'],laugh:['😆','Me divierte'],wow:['😮','Me asombra']};
   const now=()=>Date.now()+offset;
   const valid=ad=>Date.parse(ad.endsAt)>now();
   const onOffers=()=>location.hash.replace(/\/$/,'')==='#/ofertas' && data.role==='cliente';
   function reactionButtons(ad){return Object.entries(emojis).map(([key,[emoji,label]])=>{
     const value=counts.find(r=>r.ad_id===ad.id && r.reaction===key);
-    return `<button type="button" data-ad="${esc(ad.id)}" data-reaction="${key}" aria-label="${label}" aria-pressed="${!!value?.mine}" class="${value?.mine?'is-active':''}">${emoji}<small>${Number(value?.total || 0)}</small></button>`;
+    return `<button type="button" data-ad="${esc(ad.id)}" data-reaction="${key}" aria-label="${label}" aria-pressed="${!!value?.mine}" class="${value?.mine?'is-active':''}"><span class="ja-reaction-emoji">${emoji}</span><span class="ja-reaction-label">${label}</span><small>${Number(value?.total || 0)}</small></button>`;
   }).join('');}
   function bindReactions(host){host.querySelectorAll('[data-reaction]').forEach(button=>button.onclick=async()=>{
+    if(reactionBusy.has(button.dataset.ad))return;reactionBusy.add(button.dataset.ad);
     button.disabled=true;
     try{
       const result=await wf('ad-react',{id:button.dataset.ad,reaction:button.getAttribute('aria-pressed')==='true'?null:button.dataset.reaction});
@@ -20,11 +24,13 @@
       document.querySelectorAll(`[data-reactions-for="${button.dataset.ad}"]`).forEach(group=>{
         const ad=items.find(r=>r.id===button.dataset.ad);if(ad){group.innerHTML=reactionButtons(ad);bindReactions(group);}
       });
-    }catch(error){cloudError(error);button.disabled=false;}
+    }catch(error){cloudError(error);button.disabled=false;}finally{reactionBusy.delete(button.dataset.ad);}
   });}
-  function media(ad,reel=false){return ad.media_type==='video'
-    ? `<video src="${esc(ad.mediaURL)}" ${reel?'loop muted playsinline':'muted playsinline'} preload="none" aria-label="${esc(ad.title)}"></video>`
-    : `<img src="${esc(ad.mediaURL)}" alt="${esc(ad.title)}" loading="lazy">`;}
+  function media(ad,reel=false){
+    if(ad.media_type!=='video')return `<img src="${esc(ad.mediaURL)}" alt="${esc(ad.title)}" loading="lazy">`;
+    if(!reel && ad.thumbnailURL)return `<img src="${esc(ad.thumbnailURL)}" alt="Vista previa de ${esc(ad.title)}" loading="lazy">`;
+    return `<video src="${esc(ad.mediaURL)}${!reel?'#t=0.1':''}" ${ad.thumbnailURL?`poster="${esc(ad.thumbnailURL)}"`:''} ${reel?'loop muted playsinline':'muted playsinline'} preload="${reel?'none':'metadata'}" aria-label="${esc(ad.title)}"></video>`;
+  }
   function card(ad){return `<article class="ja-card"><button type="button" class="ja-card-media" data-open-reel="${esc(ad.id)}" aria-label="Ver anuncio de ${esc(ad.businessName)}">${media(ad)}<span class="ja-media-label">${ad.media_type==='video'?'▶ Video':'▣ Foto'}</span>${ad.discount?`<span class="ja-discount">${Number(ad.discount)}% OFF</span>`:''}</button><div class="ja-card-info"><small>PUBLICIDAD · ${esc(ad.businessName)}</small><h2>${esc(ad.title)}</h2><p>${esc(ad.description)}</p><div class="ja-reactions" data-reactions-for="${esc(ad.id)}">${reactionButtons(ad)}</div><a class="ja-business" href="#/negocio/${encodeURIComponent(ad.business_id)}">Ver negocio →</a></div></article>`;}
   function renderFeed(){
     const target=document.querySelector('#ja-feed');if(!target)return;
@@ -53,7 +59,7 @@
   clientOffers=function(){
     if(isGuest())return needAccount();
     items=[];counts=[];page=1;hasMore=false;
-    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>¿Jalas con una oferta?</h1></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
+    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>Ofertas para tu próxima visita</h1><p>Descubre lo que los negocios tienen para ti.</p></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
     document.querySelector('#ja-open-reels').onclick=event=>{
       if(!items.some(valid))return toast('Todavía no hay anuncios activos.');
       openReels(items.find(valid).id,event.currentTarget);
@@ -65,6 +71,7 @@
   function cleanupPlayer(){
     if(!player)return;
     player.querySelectorAll('video').forEach(video=>video.pause());observer?.disconnect();observer=null;
+    for(const id of viewTimers.keys())stopView(id);
     player.close();player.remove();player=null;playingId=null;
     if(origin?.isConnected)origin.focus();
   }
@@ -101,10 +108,10 @@
       for(const entry of entries){
         const video=entry.target.querySelector('video');
         if(entry.isIntersecting && entry.intersectionRatio>=.7){
-          playingId=entry.target.dataset.reelId;
+          playingId=entry.target.dataset.reelId;startView(playingId);
           if(video){video.muted=muted;video.play().catch(()=>{const play=entry.target.querySelector('.jr-play');if(play)play.textContent='▶';});}
           if(entry.target===track.lastElementChild)appendReels();
-        }else if(video)video.pause();
+        }else {stopView(entry.target.dataset.reelId);if(video)video.pause();}
       }
     },{root:track,threshold:[0,.7]});
     track.querySelectorAll('.jr-item').forEach(article=>observer.observe(article));
@@ -121,7 +128,8 @@
     dialog.querySelector('.jr-close').focus();
   }
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)player?.querySelectorAll('video').forEach(video=>video.pause());
+    if(document.hidden){for(const id of viewTimers.keys())stopView(id);player?.querySelectorAll('video').forEach(video=>video.pause());}
+    else if(player && playingId)startView(playingId);
   });
   setInterval(()=>{
     if(document.hidden)return;
@@ -137,7 +145,7 @@
       return;
     }
     if(!host.isConnected)return;
-    host.innerHTML=`<h2>Mis ofertas y reels</h2><p class="ja-muted">Una publicación por promoción pagada. Fotos JPG, PNG, WebP o videos MP4 y WebM, hasta 20 MB.</p>${result.items.map(p=>`<article class="ja-campaign"><div><strong>${esc(p.ad?.title || `${Number(p.blocks)*2} días de publicidad`)}</strong><small>${p.allowed?`Vigente hasta ${esc(new Date(p.ends_at).toLocaleString('es-MX',{timeZone:'America/Hermosillo',dateStyle:'short',timeStyle:'short'}))}`:p.paymentStatus==='pagado'?'Promoción terminada o negocio no disponible':'Pendiente de validación del pago'}</small></div><button type="button" data-campaign="${esc(p.id)}" ${p.allowed?'':'disabled'}>${p.ad?'Editar anuncio':'Subir anuncio'}</button></article>`).join('') || '<p class="ja-muted">Solicita publicidad arriba para comenzar.</p>'}`;
+    host.innerHTML=`<h2>Mis ofertas y reels</h2><p class="ja-muted">Una publicación por promoción pagada. Fotos JPG, PNG, WebP o videos MP4 y WebM, hasta 20 MB.</p>${result.items.map(p=>`<article class="ja-campaign"><div><strong>${esc(p.ad?.title || `${Number(p.blocks)*2} días de publicidad`)}</strong><small>${p.allowed?`Vigente hasta ${esc(new Date(p.ends_at).toLocaleString('es-MX',{timeZone:'America/Hermosillo',dateStyle:'short',timeStyle:'short'}))}`:p.paymentStatus==='pagado'?'Promoción terminada o negocio no disponible':'Pendiente de validación del pago'}</small></div>${p.ad?`<div class="ja-ad-stats"><strong>${Number(p.ad.stats?.views || 0).toLocaleString('es-MX')}<small>Visualizaciones</small></strong><strong>${Number(p.ad.stats?.people || 0).toLocaleString('es-MX')}<small>Personas</small></strong><div class="ja-stat-reactions">${Object.entries(emojis).map(([key,[emoji,label]])=>`<span title="${label}">${emoji} <b>${Number(p.ad.stats?.reactions?.[key] || 0)}</b></span>`).join('')}</div></div>`:''}<button type="button" data-campaign="${esc(p.id)}" ${p.allowed?'':'disabled'}>${p.ad?'Editar anuncio':'Subir anuncio'}</button></article>`).join('') || '<p class="ja-muted">Solicita publicidad arriba para comenzar.</p>'}`;
     host.querySelectorAll('[data-campaign]').forEach(button=>button.onclick=()=>editAd(result.items.find(p=>p.id===button.dataset.campaign),business));
   }
   businessWorkspace=async function(tab='resumen',forcedId=null){
@@ -165,6 +173,23 @@
       xhr.send(file);
     });
   }
+  async function makeThumbnail(file){
+    const video=document.createElement('video'),src=URL.createObjectURL(file);
+    video.muted=true;video.playsInline=true;video.preload='auto';
+    try{return await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>fail(),20000);
+      const fail=()=>{clearTimeout(timer);reject(new Error('No se pudo generar la miniatura. Prueba un video MP4 compatible.'));};
+      const capture=()=>{
+        if(!video.videoWidth)return fail();
+        const canvas=document.createElement('canvas'),scale=Math.min(1,720/video.videoWidth);
+        canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+        canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+        canvas.toBlob(blob=>{clearTimeout(timer);if(blob)resolve(blob);else fail();},'image/jpeg',.85);
+      };
+      video.onerror=fail;video.onloadeddata=()=>{const t=Math.min(.5,Math.max(0,(video.duration || 0)/2));if(t>0){video.onseeked=capture;video.currentTime=t;}else capture();};
+      video.src=src;
+    });}finally{video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(src);}
+  }
   function editAd(p,business){
     editing=true;const ad=p.ad;
     modal(`<form id="ja-editor"><h2>${ad?'Editar publicación':'Publicar oferta o reel'}</h2><p class="ja-muted">${esc(find(business)?.name || 'Tu negocio')} · promoción pagada</p><label>Título<input name="title" required minlength="3" maxlength="100" value="${esc(ad?.title || '')}"></label><label>Descripción<textarea name="description" maxlength="1500" rows="3">${esc(ad?.description || '')}</textarea></label><label>Descuento · opcional<input name="discount" type="number" min="0" max="100" step="1" value="${Number(ad?.discount || 0)}"></label><label>Foto o video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" ${ad?'':'required'}></label>${ad?'<small class="ja-muted">Deja el archivo vacío para conservar el actual.</small>':''}<label class="ja-checkbox"><input name="active" type="checkbox" ${ad?.active===false?'':'checked'}>Publicación visible</label><p id="ja-upload-status" role="status"></p><button type="submit" class="primary full">Guardar publicación</button></form>`);
@@ -183,15 +208,22 @@
       event.preventDefault();const button=event.submitter;button.disabled=true;
       const status=form.querySelector('#ja-upload-status');
       try{
-        let path=ad?.media_path;const file=form.elements.media.files[0];
+        let thumbnailPath=ad?.thumbnail_path || null;let path=ad?.media_path;const file=form.elements.media.files[0];
         if(file){
           const plan=await wf('ad-upload',{promotion:p.id,mime:file.type,size:file.size});
           await uploadFile(plan,file,percent=>status.textContent=`Subiendo archivo: ${percent}%`,uploadAbort.signal);path=plan.path;
+          thumbnailPath=null;
+          if(file.type.startsWith('video/')){
+            status.textContent='Generando miniatura…';
+            const thumbnail=await makeThumbnail(file);
+            const posterPlan=await wf('ad-upload',{promotion:p.id,mime:'image/jpeg',size:thumbnail.size});
+            await uploadFile(posterPlan,thumbnail,()=>{},uploadAbort.signal);thumbnailPath=posterPlan.path;
+          }
         }
         if(!path)throw new Error('Selecciona una foto o video');
         if(uploadAbort.signal.aborted || !form.isConnected)throw new Error('Publicación cancelada');
         status.textContent='Guardando publicación…';
-        await wf('ad-publish',{promotion:p.id,title:form.elements.title.value.trim(),description:form.elements.description.value.trim(),discount:Number(form.elements.discount.value || 0),path,active:form.elements.active.checked});
+        await wf('ad-publish',{promotion:p.id,title:form.elements.title.value.trim(),description:form.elements.description.value.trim(),discount:Number(form.elements.discount.value || 0),path,thumbnailPath,active:form.elements.active.checked});
         closeModal();editing=false;await renderCampaigns(business);toast('Publicación guardada.');
       }catch(error){if(!uploadAbort.signal.aborted){cloudError(error);status.textContent='No se guardó la publicación. Puedes volver a intentarlo.';button.disabled=false;}}
     };
