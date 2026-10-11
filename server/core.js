@@ -52,6 +52,8 @@ export function publicBusiness(row) {
         "bg",
         "fg",
         "address",
+        "city",
+        "state",
         "description",
         "phone",
         "staff",
@@ -149,7 +151,13 @@ export function cleanBusiness(input, old = {}) {
     description: 500,
   }))
     b[key] = text(input[key], max);
-  if (!b.name || !b.cat || !b.tag)
+    b.city = text(input.city ?? old.city ?? "Navojoa", 80).trim();
+    b.state = text(input.state ?? old.state ?? "Sonora", 80).trim();
+
+    if (!b.city || !b.state) {
+      throw new Error("Ciudad y estado son obligatorios");
+    }
+    if (!b.name || !b.cat || !b.tag)
     throw new Error("Nombre, categoría e iniciales obligatorios");
   for (const k of ["bg", "fg"]) {
     if (!/^#[0-9a-f]{6}$/i.test(input[k] || ""))
@@ -230,7 +238,7 @@ export function cleanBusiness(input, old = {}) {
 // Vista exterior: no expone servicios, profesionales, galería ni contacto.
 export function businessExterior(row) {
   const b = publicBusiness(row);
-  return { id:b.id,name:b.name,cat:b.cat,tag:b.tag,bg:b.bg,fg:b.fg,logo:b.logo,banner:b.banner,
+  return { city:b.city,state:b.state,id:b.id,name:b.name,cat:b.cat,tag:b.tag,bg:b.bg,fg:b.fg,logo:b.logo,banner:b.banner,
     services:[],staff:[],gallery:[],hours:{open:"00:00",close:"00:00",days:[]},reward:null,goal:6 };
 }
 export function receiptAmounts(totalCents, rate) {

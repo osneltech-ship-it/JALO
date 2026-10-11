@@ -127,20 +127,41 @@
     <link rel="stylesheet" href="./reels-elegant.css" />
     <link rel="stylesheet" href="./business-hours.css" />
     <link rel="stylesheet" href="./account-pages.css" />
+    <link rel="stylesheet" href="./start-city.css" />
+
+    <link
+      rel="preload"
+      href="./logo-jalo.png"
+      as="image"
+      fetchpriority="high"
+    />
+
+    <script src="./start-screen.js"></script>
   </head>
 
   <body>
     <div id="app">
-      <main class="boot-screen">
-        <img src="./logo-jalo.png" alt="JALO" />
-        <p>Tu ciudad. Tu próximo lugar.</p>
-        <span
-          class="boot-loader"
-          role="status"
-          aria-label="Cargando"
-        ></span>
-      </main>
-    </div>
+    <main class="boot-screen">
+      <img
+        src="./logo-jalo.png"
+        alt="JALO"
+        fetchpriority="high"
+        decoding="async"
+      />
+
+      <p>¡Busca un negocio!</p>
+
+      <div
+        class="jalo-tech-progress"
+        role="progressbar"
+        aria-label="Cargando JALO"
+      ></div>
+
+      <span class="jalo-tech-caption">
+        Conectando tu próximo lugar
+      </span>
+    </main>
+  </div>
 
     <div id="toast" role="status"></div>
     <dialog id="modal"></dialog>
@@ -164,5 +185,6 @@
     <script src="./account-pages.js"></script>
     <script src="./build-version.js"></script>
     <script src="./live-sync.js"></script>
+    <script src="./start-city.js"></script>
   </body>
 </html>

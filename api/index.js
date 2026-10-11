@@ -711,7 +711,7 @@ if (a?.role === "cliente") {
         };
       }
 
-      const clean = cleanBusiness(body);
+      const clean = cleanBusiness(body, existing?.body || {});
       const settings = await db.one("settings", "id=eq.1");
       const id =
         existing?.id ||

@@ -54,6 +54,7 @@
   function card(ad){return `<article class="ja-card"><button type="button" class="ja-card-media" data-open-reel="${esc(ad.id)}" aria-label="Ver anuncio de ${esc(ad.businessName)}">${media(ad)}<span class="ja-media-label">${ad.media_type==='video'?'▶ Video':'▣ Foto'}</span>${ad.discount?`<span class="ja-discount">${Number(ad.discount)}% OFF</span>`:''}</button><div class="ja-card-info"><small>PUBLICIDAD · ${esc(ad.businessName)}</small><h2>${esc(ad.title)}</h2><p>${esc(ad.description)}</p><div class="ja-reactions" data-reactions-for="${esc(ad.id)}">${reactionButtons(ad)}</div><a class="ja-business" href="#/negocio/${encodeURIComponent(ad.business_id)}">Ver negocio →</a></div></article>`;}
   function renderFeed(){
     const target=document.querySelector('#ja-feed');if(!target)return;
+    const signature=JSON.stringify({items:items.filter(valid),counts});if(target.dataset.mediaSignature===signature)return;target.dataset.mediaSignature=signature;
     target.innerHTML=items.filter(valid).map(card).join('') || '<div class="ja-empty"><strong>Las próximas ofertas están por llegar</strong><p>Aquí aparecerán los anuncios de negocios con publicidad activa.</p><a href="#/">Explorar negocios →</a></div>';
     target.querySelectorAll('[data-open-reel]').forEach(button=>button.onclick=()=>openReels(button.dataset.openReel,button));
     bindReactions(target);
@@ -79,7 +80,7 @@
   clientOffers=function(){
     if(isGuest())return needAccount();
     items=[];counts=[];page=1;hasMore=false;
-    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>¿JALAS con un ofertón?</h1></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
+    shell(`<section class="ja-page"><div class="ja-heading"><div><h1>Ofertas para tu próxima visita</h1><p>Descubre lo que los negocios tienen para ti.</p></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
     document.querySelector('#ja-open-reels').onclick=event=>{
       if(!items.some(valid))return toast('Todavía no hay anuncios activos.');
       openReels(items.find(valid).id,event.currentTarget);
@@ -140,6 +141,7 @@
         const video=entry.target.querySelector('video');
         if(entry.isIntersecting && entry.intersectionRatio>=.7){
           playingId=entry.target.dataset.reelId;startView(playingId);
+          const next=entry.target.nextElementSibling?.querySelector('video');if(next && !navigator.connection?.saveData && !['slow-2g','2g'].includes(navigator.connection?.effectiveType))next.preload='metadata';
           if(video){video.muted=muted;video.play().catch(()=>{const play=entry.target.querySelector('.jr-play');if(play)play.textContent='▶';});}
           if(entry.target===track.lastElementChild)appendReels();
         }else {stopView(entry.target.dataset.reelId);if(video)video.pause();}
@@ -204,6 +206,13 @@
       xhr.send(file);
     });
   }
+  async function compressAdImage(file){
+    const url=URL.createObjectURL(file),image=new Image();
+    try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('No se pudo abrir la foto.'));image.src=url;});
+      const scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo optimizar la foto.')),'image/webp',.82));
+    }finally{URL.revokeObjectURL(url);}
+  }
   async function makeThumbnail(file){
     const video=document.createElement('video'),src=URL.createObjectURL(file);
     video.muted=true;video.playsInline=true;video.preload='auto';
@@ -239,7 +248,7 @@
       event.preventDefault();const button=event.submitter;button.disabled=true;
       const status=form.querySelector('#ja-upload-status');
       try{
-        let thumbnailPath=ad?.thumbnail_path || null;let path=ad?.media_path;const file=form.elements.media.files[0];
+        let thumbnailPath=ad?.thumbnail_path || null;let path=ad?.media_path;let file=form.elements.media.files[0];if(file?.type.startsWith('image/'))file=await compressAdImage(file);
         if(file){
           const plan=await wf('ad-upload',{promotion:p.id,mime:file.type,size:file.size});
           await uploadFile(plan,file,percent=>status.textContent=`Subiendo archivo: ${percent}%`,uploadAbort.signal);path=plan.path;
