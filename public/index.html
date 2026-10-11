@@ -2,23 +2,124 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
+
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+
     <meta name="theme-color" content="#071b16" />
+
     <meta
       name="description"
       content="Encuentra negocios en Navojoa, reserva tu próxima visita y lleva tus tarjetas de fidelidad."
     />
+
     <title>JALO · Navojoa</title>
-    <link rel="icon" href="icon.svg" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="platform.css" />
-    <link rel="stylesheet" href="release.css" />
-    <link rel="stylesheet" href="client.css" />
-    <link rel="stylesheet" href="business-detail.css" />
+
+    <!-- Iconos del navegador -->
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="./icons/favicon-32.png"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="./icons/favicon-16.png"
+    />
+
+    <!-- Iconos de iPhone y iPad -->
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="./icons/apple-touch-icon-180.png"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      sizes="167x167"
+      href="./icons/apple-touch-icon-167.png"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      sizes="152x152"
+      href="./icons/apple-touch-icon-152.png"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      sizes="120x120"
+      href="./icons/apple-touch-icon-120.png"
+    />
+
+    <!-- Configuración PWA -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="JALO" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="default"
+    />
+
+    <!-- Vista previa al compartir el enlace -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="JALO · Tu ciudad. Tu próximo lugar."
+    />
+    <meta
+      property="og:description"
+      content="Descubre negocios en Navojoa y reserva tu próxima visita."
+    />
+    <meta
+      property="og:image"
+      content="https://jalo-sigma.vercel.app/jalo-share.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Logo de JALO, plataforma de citas para negocios en Navojoa."
+    />
+    <meta
+      property="og:url"
+      content="https://jalo-sigma.vercel.app/"
+    />
+    <meta property="og:site_name" content="JALO" />
+    <meta property="og:locale" content="es_MX" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="JALO · Tu ciudad. Tu próximo lugar."
+    />
+    <meta
+      name="twitter:description"
+      content="Descubre negocios en Navojoa y reserva tu próxima visita."
+    />
+    <meta
+      name="twitter:image"
+      content="https://jalo-sigma.vercel.app/jalo-share.png"
+    />
+
+    <!-- Pantallas de arranque Apple -->
+    <script src="./pwa-apple-splash.js"></script>
+
+    <!-- Estilos: conservar este orden -->
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./platform.css" />
+    <link rel="stylesheet" href="./release.css" />
+    <link rel="stylesheet" href="./client.css" />
+    <link rel="stylesheet" href="./business-detail.css" />
     <link rel="stylesheet" href="./customer-polish.css" />
     <link rel="stylesheet" href="./ads.css" />
     <link rel="stylesheet" href="./account-style.css" />
@@ -27,13 +128,27 @@
     <link rel="stylesheet" href="./business-hours.css" />
     <link rel="stylesheet" href="./account-pages.css" />
   </head>
+
   <body>
-    <div id="app"><main class="boot-screen"><img src="logo-jalo.png" alt="JALO"><p>Tu ciudad. Tu próximo lugar.</p><span class="boot-loader" aria-label="Cargando"></span></main></div>
+    <div id="app">
+      <main class="boot-screen">
+        <img src="./logo-jalo.png" alt="JALO" />
+        <p>Tu ciudad. Tu próximo lugar.</p>
+        <span
+          class="boot-loader"
+          role="status"
+          aria-label="Cargando"
+        ></span>
+      </main>
+    </div>
+
     <div id="toast" role="status"></div>
     <dialog id="modal"></dialog>
-    <script src="app.js"></script>
-    <script src="platform.js"></script>
-    <script src="cloud.js"></script>
+
+    <!-- Scripts: conservar este orden -->
+    <script src="./app.js"></script>
+    <script src="./platform.js"></script>
+    <script src="./cloud.js"></script>
     <script src="./client.js"></script>
     <script src="./business-workflow.js"></script>
     <script src="./admin.js"></script>
