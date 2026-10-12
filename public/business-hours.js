@@ -10,6 +10,7 @@
   }
   const minute=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))?Number(value.slice(0,2))*60+Number(value.slice(3)):null;
   function dayHours(hours,day){
+    if(hours?.weekly){const row=hours.weekly[String(day)];if(!row || row.closed)return {closed:true};const open=minute(row.open),close=minute(row.close);return open===null||close===null?null:{open,close};}
     if(!hours || !Array.isArray(hours.days))return null;
     if(!hours.days.map(Number).includes(day))return {closed:true};
     const open=minute(hours.open),close=minute(hours.close);

@@ -3,6 +3,7 @@ import * as db from "./db.js";
 import { feedbackWorkflow } from "./feedback.js";
 import { adsWorkflow } from "./ads.js";
 import { businessLedger } from "./business-ledger.js";
+import { businessTools } from "./business-tools.js";
 import {
   text,
   phone,
@@ -151,6 +152,12 @@ export async function businessWorkflow(
   visitor,
 ) {
   if (!action.startsWith("biz-")) return null;
+
+    const toolsResult = await businessTools(action, body, a);
+
+  if (toolsResult !== null) {
+    return toolsResult;
+  }
 
     const ledgerResult = await businessLedger(action, body, a);
 

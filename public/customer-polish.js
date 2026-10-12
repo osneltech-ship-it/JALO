@@ -39,7 +39,7 @@
   let loyaltyBusy=false;
   setInterval(async()=>{
     if(document.hidden || loyaltyBusy || !cloudReady || isGuest() || data.role!=='cliente' || location.hash!=='#/fidelidad' || document.querySelector('#modal[open]'))return;
-    loyaltyBusy=true;try{const y=window.scrollY;await refreshCloud(false);if(location.hash==='#/fidelidad'){clientLoyalty();window.scrollTo(0,y);}}catch{}finally{loyaltyBusy=false;}
+    loyaltyBusy=true;try{const y=window.scrollY;await refreshCloud(false);if(location.hash==='#/fidelidad'){document.dispatchEvent(new CustomEvent('jalo:data-updated'));}}catch{}finally{loyaltyBusy=false;}
   },15000);
   if(document.querySelector('.client-content'))route();
 })();

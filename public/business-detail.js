@@ -75,12 +75,6 @@
     document.querySelector('#jd-reserve').onclick = () => reserveMultiple(id,[...selected.get(id)]);
     const back=[...document.querySelectorAll('.client-content > a.text-link')].find(el=>el.getAttribute('href')==='#/');
     if(back){back.classList.add('jd-back');back.innerHTML='<span aria-hidden="true">‹</span> Volver a explorar';}
-    const report = document.querySelector(".detail-report");
-    const services = document.querySelector(".jd-services");
-
-    if (report && services) {
-    services.after(report);
-    }
     renderTopRating(id);
   }
   function updateStats(stats) {
@@ -189,9 +183,9 @@
       try {
         const result=await cloudAPI('availability',null,{business:id,date});
         if(seq!==request || !form.isConnected)return;
-        const slots=[],open=minutes(b.hours.open),close=minutes(b.hours.close);
-        const weekday=new Date(`${date}T12:00:00-07:00`).getDay();
-        if((b.hours.days || []).includes(weekday)) for(let m=open;m+duration<=close;m+=15){
+        const weekday=new Date(`${date}T12:00:00Z`).getUTCDay(),daily=window.jaloHoursFor(b.hours,weekday);
+        const slots=[],open=minutes(daily.open || '00:00'),close=minutes(daily.close || '00:00');
+        if(!daily.closed) for(let m=open;m+duration<=close;m+=15){
           const time=`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
           const blocked=(result.busy || []).some(a=>a.staff===staff && m<minutes(a.time)+Number(a.duration) && m+duration>minutes(a.time));
           if(!blocked && Date.parse(`${date}T${time}:00-07:00`)>Date.now())slots.push(time);

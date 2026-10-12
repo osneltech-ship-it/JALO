@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { normalizeWeeklyHours } from "./week-hours.js";
 export const zone = "America/Hermosillo";
 export const dateOnly = (date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", {
@@ -204,6 +205,11 @@ export function cleanBusiness(input, old = {}) {
       (d) => Number.isInteger(d) && d >= 0 && d <= 6,
     ),
   };
+  b.hours = normalizeWeeklyHours(
+  input.hours,
+  b.hours,
+  old.hours
+);
   if (!b.hours.days.length) throw new Error("Agrega días de atención");
   b.vatRate = input.vatRate === null || input.vatRate === "" || input.vatRate === undefined ? null : input.vatRate === "exento" ? "exento" : Number(input.vatRate);
   if (b.vatRate !== null && ![0, 16, "exento"].includes(b.vatRate)) throw new Error("IVA inválido");
