@@ -4,6 +4,7 @@ import { feedbackWorkflow } from "./feedback.js";
 import { adsWorkflow } from "./ads.js";
 import { businessLedger } from "./business-ledger.js";
 import { businessTools } from "./business-tools.js";
+import { directAccess } from "./direct-access.js";
 import {
   text,
   phone,
@@ -152,6 +153,12 @@ export async function businessWorkflow(
   visitor,
 ) {
   if (!action.startsWith("biz-")) return null;
+
+    const directResult = await directAccess(action, body, a);
+
+  if (directResult !== null) {
+    return directResult;
+  }
 
     const toolsResult = await businessTools(action, body, a);
 

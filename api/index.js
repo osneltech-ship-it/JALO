@@ -701,12 +701,8 @@ if (a?.role === "cliente") {
       }
 
       if (a.role !== "creador" && existing) {
-        // Los servicios/precios y su IVA los establece JALO.
-        // El negocio conserva edición de imagen, horarios,
-        // ubicación, profesionales y fidelidad.
         body = {
           ...body,
-          services: existing.body.services,
           vatRate: existing.body.vatRate,
         };
       }
