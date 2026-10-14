@@ -5,6 +5,7 @@ import {
 import { clientAction, clientBootstrap } from "../server/client.js";
 import { businessExterior } from "../server/core.js";
 import { adminAction } from "../server/admin.js";
+import { creatorConsole } from "../server/creator-console.js";
 import {
   businessWorkflow,
   businessPlan,
@@ -302,6 +303,13 @@ if (a?.business_pending) {
         "Tu cuenta está pendiente de activación. Solo puedes introducir tu código.",
     });
   }
+}
+
+// Centro del creador: mantiene primero los bloqueos de cuenta y activación.
+const creatorResult = await creatorConsole(action, body, a);
+
+if (creatorResult !== null) {
+  return json(res, 200, creatorResult);
 }
 
 const adminResult = await adminAction(action, body, a);
