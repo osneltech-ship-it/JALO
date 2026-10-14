@@ -100,13 +100,13 @@
     const host=document.querySelector('#jd-top-rating');if(!host)return;
     savedRating=0;draftRating=0;commentsPage=1;
     const eligible=ownPast(id).length>0;
-    host.innerHTML=`<form id="jd-review-form" class="jd-composer jd-composer-top"><div class="jd-composer-heading"><strong>Comparte tu experiencia</strong><small>${eligible?'Las estrellas se guardan al seleccionarlas.':'Disponible después de tu primera cita.'}</small></div><div class="jd-stars-row"><fieldset class="jd-stars" ${eligible?'':'disabled'}><legend class="jd-sr">Tu calificación</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="jd-rating" value="${n}"><span aria-hidden="true">★</span><span class="jd-sr">${n} estrellas</span></label>`).join('')}</fieldset><span id="jd-star-value">Selecciona tus estrellas</span></div>${eligible?'<textarea required minlength="3" maxlength="1500" rows="2" placeholder="Escribe tu experiencia…"></textarea><div><small class="jd-edit-note">Cada comentario conserva sus estrellas originales.</small><button class="primary" type="submit" disabled>Publicar</button></div>':''}</form>`;
+    host.innerHTML=`<form id="jd-review-form" class="jd-composer jd-composer-top"><div class="jd-composer-heading"><strong>Comparte tu experiencia</strong><small>${eligible?'Las estrellas se guardan al seleccionarlas.':'Disponible después de tu primera cita.'}</small></div><div class="jd-stars-row"><fieldset class="jd-stars" ${eligible?'':'disabled'}><legend class="jd-sr">Tu calificación</legend>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="jd-rating" value="${n}"><span aria-hidden="true">★</span><span class="jd-sr">${n} estrellas</span></label>`).join('')}</fieldset><span id="jd-star-value">Selecciona tus estrellas</span></div>${eligible?'<textarea id="jd-review-textarea" form="jd-review-form" required minlength="3" maxlength="1500" rows="2" placeholder="Escribe tu experiencia…"></textarea><div><small class="jd-edit-note">Cada comentario conserva sus estrellas originales.</small><button id="jd-review-submit" form="jd-review-form" class="primary" type="submit" disabled>Publicar</button></div>':''}</form>`;
     const form=host.querySelector('form');
     host.querySelectorAll('input').forEach(input=>input.onchange=async()=>{
       if(ratingBusy)return;ratingRevision++;const previous=savedRating;
       ratingBusy=true;paintStars(input.value);
       host.querySelectorAll('input').forEach(el=>el.disabled=true);
-      const submit=form.querySelector('[type="submit"]');if(submit)submit.disabled=true;
+      const submit=document.getElementById('jd-review-submit');if(submit)submit.disabled=true;
       document.querySelector('#jd-star-value').textContent='Guardando…';
       try {
         const result=await wf('rating-save',{business:id,rating:draftRating});
@@ -117,7 +117,7 @@
     });
     form.onsubmit=async event=>{
       event.preventDefault();if(ratingBusy || !savedRating)return toast('Primero guarda tu calificación.');
-      const button=form.querySelector('[type="submit"]'),textarea=form.querySelector('textarea');button.disabled=true;
+      const button=document.getElementById('jd-review-submit'),textarea=document.getElementById('jd-review-textarea');button.disabled=true;
       try {
         const result=await wf('review-save',{business:id,action:'comentar',text:textarea.value.trim()});
         updateStats(result.stats);textarea.value='';commentsPage=1;
@@ -149,7 +149,7 @@
     if(!location.hash.includes(`/negocio/${id}`) && !location.hash.includes(`/negocio/${encodeURIComponent(id)}`))return;
     const host=document.querySelector(selector);if(!host)return;
     updateStats(result.stats);reviewItems=result.items || [];reviewBusiness=id;
-    if(!ratingBusy && revision===ratingRevision){savedRating=Number(result.myRating || 0);paintStars(savedRating);const submit=document.querySelector('#jd-review-form [type="submit"]');if(submit)submit.disabled=!savedRating;}
+    if(!ratingBusy && revision===ratingRevision){savedRating=Number(result.myRating || 0);paintStars(savedRating);const submit=document.getElementById('jd-review-submit');if(submit)submit.disabled=!savedRating;}
     host.classList.add('jd-comments');
     host.innerHTML=`<div class="jd-section-title"><h2>Experiencias de clientes</h2>${badge(id)}</div><div class="jd-comment-list">${reviewItems.map(r=>{
       const editable=r.customer_id===data.me.id && serverTime()<Date.parse(r.created_at)+3600000;

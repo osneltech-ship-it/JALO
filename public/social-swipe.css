@@ -1,0 +1,13 @@
+.jalo-socials{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 13px 3px}
+.jalo-socials:empty{display:none}.jalo-socials a{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;border:1px solid #dbe8df;background:#f5faf7;color:#44765a;text-decoration:none;transition:transform .15s,background .15s}
+.jalo-socials svg{width:18px;height:18px}.jalo-socials a:active{transform:scale(.94);background:#e6f5ec}.jalo-socials a:focus-visible{outline:2px solid #18a66e;outline-offset:3px}
+.jalo-socials .jalo-social-instagram{color:#996683}.jalo-socials .jalo-social-facebook{color:#416da0}.jalo-socials .jalo-social-x{color:#34483b}.jalo-socials .jalo-social-youtube{color:#b96a68}.jalo-socials .jalo-social-website{color:#398464}
+#jalo-social-fields{display:grid;gap:9px;padding:12px;background:#f5faf7;border:1px solid #dde9e0;border-radius:11px;margin-top:10px}
+#jalo-social-fields h3{font-size:13px;color:#3a674b;margin:0}#jalo-social-fields p{font-size:10px!important;line-height:1.5;color:#829889;margin:0!important}
+#jalo-social-fields label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#63836d}#jalo-social-fields label>span{display:flex;align-items:center;gap:6px}#jalo-social-fields svg{width:15px;height:15px}
+#jalo-social-fields input{width:100%;box-sizing:border-box;border:1px solid #dbe7de;border-radius:9px;background:#fff;padding:9px;font-size:16px;color:#315c41}
+#jalo-comment-composer{background:#fff;border:1px solid #dfe9e2;border-radius:14px;padding:13px;margin:12px 0}
+#jalo-comment-composer h2{font-size:14px;color:#385a43;margin:0 0 10px}#jalo-comment-composer textarea{width:100%;box-sizing:border-box;min-height:83px;border:1px solid #dce8df;background:#f9fcfa;border-radius:10px;padding:10px;font-size:16px;color:#345a40;resize:vertical}
+#jalo-comment-composer>div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+#jalo-comment-composer .jd-edit-note{font-size:10px;color:#88998b;line-height:1.4}#jalo-comment-composer button{flex-shrink:0;min-height:37px;padding:9px 12px;border-radius:9px;font-size:12px}
+@media(prefers-reduced-motion:reduce){.jalo-socials a{transition:none}}

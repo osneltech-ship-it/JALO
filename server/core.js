@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { normalizeWeeklyHours } from "./week-hours.js";
+import { normalizeSocialLinks } from "./social-links.js";
 export const zone = "America/Hermosillo";
 export const dateOnly = (date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", {
@@ -55,6 +56,7 @@ export function publicBusiness(row) {
         "address",
         "city",
         "state",
+        "socialLinks",
         "description",
         "phone",
         "staff",
@@ -243,6 +245,9 @@ export function cleanBusiness(input, old = {}) {
   b.logo = validURL(input.logo);
   b.banner = validURL(input.banner);
   b.gallery = (input.gallery || []).slice(0, 6).map(validURL).filter(Boolean);
+  b.socialLinks = normalizeSocialLinks(
+    input.socialLinks ?? old.socialLinks ?? {}
+  );
   return b;
 }
 
