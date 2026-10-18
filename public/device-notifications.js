@@ -1,39 +1,53 @@
 (() => {
 'use strict';
-let pending=false,opening=false;
+let pending=false,opening=false,activeAction=false;
 const signed=()=>typeof cloudReady!=='undefined'&&cloudReady&&data.me&&!data.me.guest;
 const supported=()=>isSecureContext&&'Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
-const registration=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('No se activó el service worker. Cierra y abre JALO.')),10000))]);
+function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
+const registration=()=>deadline(navigator.serviceWorker.ready,8000,'El servicio de notificaciones no está listo. Cierra y abre JALO.');
 const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
-async function bind(ask){
+function friendly(error){const text=String(error.message||error);if(/session.*(JWT|does not exist)|session_not_found|refresh.token|sesión expir/i.test(text))return 'Tu sesión ya no es válida. Inicia sesión nuevamente. No necesitas cambiar las claves VAPID.';if(error.name==='AbortError')return 'La conexión tardó demasiado. No se confirmó el resultado; revisa la conexión antes de reintentar.';return text;}
+async function api(action,body){
+ const token=await deadline(accessToken(),8000,'No se pudo renovar tu sesión. Revisa tu conexión.');if(!token)throw new Error('Inicia sesión nuevamente');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{const response=await fetch('/api/index?'+new URLSearchParams({action}),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),signal:controller.signal});
+ const result=await response.json().catch(()=>null);if(!response.ok)throw new Error(result?.error||'El servidor no pudo completar la solicitud ('+response.status+').');if(!result)throw new Error('El servidor devolvió una respuesta inválida.');return result;
+ }finally{clearTimeout(timer);}
+}
+async function bind(ask,report=()=>{}){
  if(!signed())throw new Error('Inicia sesión primero');
  if(!supported())throw new Error('Este navegador no permite avisos. En iPhone añade JALO a la pantalla de inicio y ábrela desde su icono.');
- if(!cloudConfig.pushKey)throw new Error('Falta configurar VAPID en Vercel');
- // El permiso se pide antes de cualquier espera, desde el toque del usuario.
+ if(!cloudConfig.pushKey)throw new Error('Falta configurar VAPID en Vercel y volver a desplegar.');
  let permission=Notification.permission;
- if(ask&&permission==='default')permission=await Notification.requestPermission();
- if(permission!=='granted')throw new Error(permission==='denied'?'Permiso bloqueado. Habilita las notificaciones de JALO en los ajustes del teléfono o navegador.':'No se concedió permiso para notificaciones.');
- const r=await registration();let sub=await r.pushManager.getSubscription();
- if(sub){const old=sub.options.applicationServerKey,desired=keyBytes(cloudConfig.pushKey);if(old&&String(new Uint8Array(old))!==String(desired)){await sub.unsubscribe();sub=null;}}
- sub||=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(cloudConfig.pushKey)});
- await cloudAPI('subscribe',{subscription:sub.toJSON()});return sub;
+ if(ask&&permission==='default'){report('Acepta el permiso en el cuadro del teléfono.');permission=await deadline(Notification.requestPermission(),60000,'No se recibió tu elección de permiso. Cierra el diálogo del teléfono y vuelve a intentarlo.');}
+ if(permission!=='granted')throw new Error(permission==='denied'?'Permiso bloqueado: actívalo desde los ajustes de JALO en el teléfono o navegador.':'No se concedió permiso para avisos.');
+ report('Permiso concedido. Conectando el teléfono…');
+ const r=await registration();let sub=await deadline(r.pushManager.getSubscription(),6000,'No se pudo consultar la suscripción del teléfono.');
+ if(sub){const old=sub.options.applicationServerKey,desired=keyBytes(cloudConfig.pushKey);if(old&&String(new Uint8Array(old))!==String(desired)){await deadline(sub.unsubscribe(),6000,'No se pudo renovar la suscripción anterior.');sub=null;}}
+ if(!sub)sub=await deadline(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(cloudConfig.pushKey)}),12000,'El proveedor del teléfono no respondió. Comprueba internet, permisos y que las claves VAPID sean del mismo par.');
+ report('Guardando este dispositivo en JALO…');await api('subscribe',{subscription:sub.toJSON()});return sub;
 }
-window.jaloDetachPush=async function(){if(!supported())return;const r=await registration(),s=await r.pushManager.getSubscription();if(!s)return;
- let server=false;try{await cloudAPI('push-unsubscribe',{endpoint:s.endpoint});server=true;}catch{}
- const removed=await s.unsubscribe().catch(()=>false);if(!server&&!removed)throw new Error('No se pudo desvincular este teléfono. Revisa tu conexión antes de cerrar sesión.');
+window.jaloDetachPush=async function(){if(!supported())return;const r=await registration(),s=await deadline(r.pushManager.getSubscription(),6000,'No se pudo consultar el dispositivo.');if(!s)return;
+ let server=false;try{await api('push-unsubscribe',{endpoint:s.endpoint});server=true;}catch{}
+ const removed=await deadline(s.unsubscribe(),6000,'El teléfono no respondió al desactivar avisos.').catch(()=>false);if(!server&&!removed)throw new Error('No se pudo desvincular este teléfono. Revisa tu conexión antes de cerrar sesión.');
 };
 window.jaloDeviceSettings=function(){
  if(!signed())return needAccount();
- const status=supported()?({granted:'Permiso del teléfono concedido',denied:'Permiso bloqueado',default:'Pendiente de autorización'}[Notification.permission]):'Instala JALO o utiliza un navegador compatible';
- modal(`<section class="jpush-settings"><h2>Avisos en tu teléfono</h2><p>Recibe confirmaciones y recordatorios aunque no tengas JALO abierta.</p><div class="jpush-status" id="jpush-state">${esc(status)}</div><div class="jpush-actions"><button class="primary" id="jpush-enable">Activar avisos</button><button class="secondary" id="jpush-test">Enviar prueba</button></div><button class="secondary" id="jpush-location">Permitir ubicación</button><button class="text-link" id="jpush-disable">Desactivar en este dispositivo</button><small>Aceptar los términos no sustituye los permisos del teléfono. La ubicación se consulta cuando usas una función que la necesita. El sonido depende de los ajustes del dispositivo.</small></section>`);
- const run=fn=>async e=>{e.currentTarget.disabled=true;try{await fn();}catch(error){document.getElementById('jpush-state').textContent=error.message;}finally{if(e.currentTarget.isConnected)e.currentTarget.disabled=false;}};
- document.getElementById('jpush-enable').onclick=run(async()=>{await bind(true);document.getElementById('jpush-state').textContent='Avisos activados en este teléfono.';});
- document.getElementById('jpush-test').onclick=run(async()=>{await bind(true);await cloudAPI('push-test',{});document.getElementById('jpush-state').textContent='Prueba en cola. Llegará cuando se ejecute el procesador de envíos.';});
- document.getElementById('jpush-location').onclick=run(()=>new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Ubicación no disponible'));navigator.geolocation.getCurrentPosition(()=>{document.getElementById('jpush-state').textContent='Ubicación autorizada. Puedes usar Cerca de mí.';resolve();},()=>reject(new Error('No se obtuvo ubicación. Revisa los permisos.')),{timeout:10000,maximumAge:60000});}));
- document.getElementById('jpush-disable').onclick=run(async()=>{await window.jaloDetachPush();document.getElementById('jpush-state').textContent='Avisos desactivados en este dispositivo.';});
+ const status=supported()?({granted:'El teléfono dio permiso. Pulsa Activar para comprobar la conexión con JALO.',denied:'Permiso bloqueado en el teléfono.',default:'Pendiente de autorización.'}[Notification.permission]):'Instala JALO o utiliza un navegador compatible.';
+ modal(`<section class="jpush-settings"><h2>Avisos en tu teléfono</h2><p>Confirma que este dispositivo puede recibir avisos de JALO.</p><div class="jpush-status" id="jpush-state" role="status" aria-live="polite">${esc(status)}</div><div class="jpush-actions"><button class="primary" id="jpush-enable">Activar avisos</button><button class="secondary" id="jpush-test">Probar este teléfono</button></div><p><strong>¿Qué hace la prueba?</strong> Envía un aviso de prueba a este dispositivo. Si aparece en las notificaciones del teléfono, la recepción funciona.</p><button class="secondary" id="jpush-location">Permitir ubicación</button><button class="text-link" id="jpush-disable">Desactivar en este dispositivo</button><small>Sonido sujeto a los ajustes del teléfono. Los recordatorios automáticos necesitan además la tarea programada de Supabase.</small></section>`);
+ const panel=document.querySelector('.jpush-settings'),state=panel.querySelector('#jpush-state');
+ const report=text=>{if(state.isConnected)state.textContent=text;};
+ const run=(label,fn)=>async event=>{
+  const button=event.currentTarget;if(activeAction){report('Espera a que termine la operación actual.');return;}activeAction=true;
+  const buttons=[...panel.querySelectorAll('button')],original=button.textContent;buttons.forEach(b=>b.disabled=true);button.textContent=label;panel.setAttribute('aria-busy','true');
+  try{await fn(report);}catch(error){report(friendly(error));}finally{activeAction=false;panel.removeAttribute('aria-busy');buttons.forEach(b=>{if(b.isConnected)b.disabled=false;});if(button.isConnected)button.textContent=original;}
+ };
+ panel.querySelector('#jpush-enable').onclick=run('Conectando…',async report=>{await bind(true,report);report('Este teléfono quedó registrado. Ahora pulsa Probar este teléfono para comprobar la recepción.');});
+ panel.querySelector('#jpush-test').onclick=run('Probando…',async report=>{const sub=await bind(true,report);report('Enviando el aviso de prueba a este teléfono…');const result=await api('push-test',{endpoint:sub.endpoint});report(result.accepted?'El proveedor aceptó el aviso. Busca una notificación de JALO en el teléfono. Esto aún no confirma que el dispositivo la haya mostrado.':'No se confirmó el envío.');});
+ panel.querySelector('#jpush-location').onclick=run('Consultando ubicación…',report=>new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Ubicación no disponible.'));navigator.geolocation.getCurrentPosition(()=>{report('Ubicación autorizada. Puedes usar Cerca de mí.');resolve();},e=>reject(new Error(e.code===1?'Ubicación denegada. Actívala en ajustes.':'No se pudo obtener la ubicación. Comprueba el GPS y la conexión.')),{timeout:8000,maximumAge:60000});}));
+ panel.querySelector('#jpush-disable').onclick=run('Desactivando…',async report=>{report('Desvinculando este dispositivo…');await window.jaloDetachPush();report('Avisos desactivados en este dispositivo.');});
 };
-// Mantiene compatibles los botones anteriores que llaman cloudPush().
-cloudPush=async function(){try{await bind(true);toast('Notificaciones activadas');}catch(error){cloudError(error);}};
+cloudPush=async function(){try{await bind(true);toast('Dispositivo registrado para avisos');}catch(error){toast(friendly(error));}};
 function enhance(){if(!signed())return;const host=document.querySelector('.ja-account-links')||document.querySelector('.sidebar-foot');if(host&&!host.querySelector('[data-jpush]')){const b=document.createElement('button');b.type='button';b.className='jpush-entry';b.dataset.jpush='true';b.textContent='Avisos y permisos del teléfono';b.onclick=window.jaloDeviceSettings;host.append(b);}}
 const oldRoute=route;
 route=function(...args){if(typeof cloudReady==='undefined'||!cloudReady)return oldRoute(...args);if(location.hash.split('?')[0]==='#/notificaciones'){
@@ -43,10 +57,10 @@ route=function(...args){if(typeof cloudReady==='undefined'||!cloudReady)return o
  }return oldRoute(...args);};
 async function openPending(){try{pending||=sessionStorage.getItem('jalo-open-notifications')==='1';}catch{}
  if(!pending||opening||!signed()||document.querySelector('dialog[open]')||typeof notifications!=='function')return;
- opening=true;try{await refreshCloud(false);await notifications();pending=false;try{sessionStorage.removeItem('jalo-open-notifications');}catch{}}catch(error){cloudError(error);}finally{opening=false;}
+ opening=true;try{await deadline(refreshCloud(false),12000,'No se pudieron cargar los avisos. Revisa tu conexión.');await notifications();pending=false;try{sessionStorage.removeItem('jalo-open-notifications');}catch{}}catch(error){cloudError(error);}finally{opening=false;}
 }
 navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='JALO_OPEN_NOTIFICATIONS'){if(location.hash==='#/notificaciones')route();else location.hash='/notificaciones';}});
 let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;enhance();openPending();});}).observe(document.body,{childList:true,subtree:true});
-let lastUser='';async function restore(){if(!signed()){lastUser='';return;}if(lastUser===data.me.id)return;lastUser=data.me.id;if(supported()&&Notification.permission==='granted'){try{await bind(false);}catch{lastUser='';}}enhance();openPending();}
+let lastUser='';async function restore(){if(!signed()){lastUser='';return;}if(lastUser===data.me.id)return;lastUser=data.me.id;if(supported()&&Notification.permission==='granted'){try{await bind(false);}catch{/* Un intento por sesión; el botón permite reintentar con resultado visible. */}}enhance();openPending();}
 document.addEventListener('jalo:data-updated',restore);window.addEventListener('online',restore);setInterval(restore,15000);enhance();restore();if(location.hash.startsWith('#/notificaciones'))route();
 })();
