@@ -1,3 +1,4 @@
+import { pushAction } from "../server/push-action.js";
 import {
   experienceAction,
   TERMS_VERSION,
@@ -311,6 +312,9 @@ const creatorResult = await creatorConsole(action, body, a);
 if (creatorResult !== null) {
   return json(res, 200, creatorResult);
 }
+
+const pushResult = await pushAction(action, body, a);
+if (pushResult !== null) return json(res, 200, pushResult);
 
 const adminResult = await adminAction(action, body, a);
 

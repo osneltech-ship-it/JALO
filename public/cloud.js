@@ -794,6 +794,7 @@ function cloudSignup(type) {
   };
 }
 async function logoutCloud() {
+  await window.jaloDetachPush?.();
   try {
     const token = await accessToken();
     await fetch(cloudConfig.supabaseUrl + "/auth/v1/logout", {

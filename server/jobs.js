@@ -124,13 +124,9 @@ export async function processJobs() {
               s.subscription,
               JSON.stringify({
                 title: "JALO",
-                body: job.payload.text,
-                url:
-                  process.env.APP_URL +
-                  "/#/" +
-                  (job.payload.kind === "billing"
-                    ? "negocio-panel/pagos"
-                    : "citas"),
+                body: job.payload.text || "Tienes una novedad en JALO",
+                tag: "jalo-job-" + job.id,
+                url: new URL("/#/notificaciones", process.env.APP_URL).href,
               }),
             );
             sent++;
