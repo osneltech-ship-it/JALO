@@ -1,3 +1,5 @@
+import { usernameAction } from "../server/usernames.js";
+import { directAccess } from "../server/direct-access.js";
 import { pushAction } from "../server/push-action.js";
 import {
   experienceAction,
@@ -119,6 +121,7 @@ export default async function handler(req, res) {
         pushKey: process.env.VAPID_PUBLIC_KEY || null,
         whatsapp: whatsappConfigured(),
         calendar: !!process.env.GOOGLE_CLIENT_ID,
+        appUrl: process.env.APP_URL || null,
       });
     if (!db.configured())
       return json(res, 503, {
@@ -321,10 +324,19 @@ const adminResult = await adminAction(action, body, a);
 if (adminResult !== null) {
   return json(res, 200, adminResult);
 }
+    const usernameResult = await usernameAction(action, body, a);
+    if (usernameResult !== null) return json(res, 200, usernameResult);
+    // Lectura pública y checkout directo antes del bloqueo de términos: el checkout
+    // valida aceptación y la registra en la misma transacción que la reservación.
+    if (["biz-public-detail", "biz-quick-book"].includes(action)) {
+      return json(res, 200, await directAccess(action, body, a));
+    }
     if (action === "bootstrap") {
       await db.rpc("jalo_billing");
       const all = await db.list("businesses", "order=created_at.asc"),
         invoices = await db.list("invoices", "order=cutoff.desc");
+      const handles = await db.list("jalo_usernames", "is_current=eq.true");
+      for (const b of all) b.username = handles.find(h => h.business_id === b.id)?.username || null;
       const live = all.filter(
         (b) =>
           b.approved &&
@@ -414,6 +426,7 @@ if (adminResult !== null) {
           ? {
               id: a.id,
               role: a.role,
+              username: handles.find(h => h.profile_id === a.id)?.username || null,
               email: a.email,
               name: a.name,
               phone: a.phone,
@@ -546,7 +559,7 @@ if (a?.role === "cliente") {
     }
     const extraResult = await clientAction(action,body,a);
     if (extraResult !== null) return json(res,200,extraResult);
-    if (!a && !["track"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
+    if (!a && !["track", "availability"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
     if (action === "profile") {
       required(a);
       const values = {

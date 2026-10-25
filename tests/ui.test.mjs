@@ -23,6 +23,8 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
         insertAdjacentHTML(pos, html) {
           this.innerHTML += html;
         },
+        prepend() {},
+        append() {},
         remove() {},
         showModal() {},
         close() {},
@@ -47,6 +49,7 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
     },
     sessionStorage: { getItem: () => null, setItem() {} },
     document: {
+      getElementById: id => el("#" + id),
       querySelector: el,
       querySelectorAll: () => [],
       createElement: () => el("new"),
@@ -68,6 +71,9 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
       ctx,
       { filename: file },
     );
+  // El acceso usa el campo con ojo del módulo de negocios.
+  const workflowSource = fs.readFileSync("public/business-workflow.js", "utf8");
+  vm.runInContext(workflowSource.slice(workflowSource.indexOf("function wfPasswordField("), workflowSource.indexOf("function wfTogglePassword(")), ctx);
   // Los registros ficticios de una versión anterior nunca entran en esta versión.
   assert.equal(vm.runInContext("data.businesses.length", ctx), 0);
   await vm.runInContext("initCloud()", ctx);

@@ -58,6 +58,9 @@ function setup() {
           body: {},
         },
       ]);
+    if (url.includes("/rest/v1/user_preferences"))
+      return Response.json([{ user_id: uid, terms_status: "accepted", terms_version: "2026-10-09.1" }]);
+    if (url.includes("/rest/v1/invoices") || url.includes("/rest/v1/appointments")) return Response.json([]);
     throw new Error("Unexpected backend request: " + url);
   };
 }
@@ -105,12 +108,11 @@ test("configuración pública no expone claves del servidor", async () => {
   assert.equal(JSON.stringify(res.body).includes("server-test"), false);
   assert.equal(JSON.stringify(res.body).includes("server-cron-secret"), false);
 });
-test('invitados no pueden reservar ni consultar disponibilidad',async()=>{
+test('invitados consultan horarios; la reserva exige sesión autenticada',async()=>{
  setup();
- for(const action of ['book','availability']){
-  const req=request(action,action==='book'?{business:'fixture',name:'Guest'}:null,false);
-  const res=response();await handler(req,res);assert.equal(res.status,401);
- }
+ const booking=response();await handler(request('book',{business:'other',name:'Guest'},false),booking);assert.equal(booking.status,401);
+ const req=request('availability',null,false);req.url+='&business=other&date=2026-12-01';
+ const available=response();await handler(req,available);assert.equal(available.status,200);assert.deepEqual(available.body.busy,[]);
 });
 test('un cliente no puede resolver denuncias',async()=>{
  setup();const res=response();await handler(request('report-status',{id:uid,status:'resuelta'}),res);assert.equal(res.status,403);

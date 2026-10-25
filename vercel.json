@@ -52,5 +52,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/:username([a-zA-Z0-9][a-zA-Z0-9-]{1,28}[a-zA-Z0-9])",
+      "destination": "/index.html"
+    }
   ]
 }

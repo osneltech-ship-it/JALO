@@ -34,6 +34,9 @@ http
         res.writeHead(403);
         return res.end();
       }
+      if (/^\/[a-zA-Z0-9][a-zA-Z0-9-]{1,28}[a-zA-Z0-9]\/?$/.test(url.pathname)) {
+        try { await stat(file); } catch { file = path.join(root, "index.html"); }
+      }
       if ((await stat(file)).isDirectory())
         file = path.join(file, "index.html");
       res.writeHead(200, {

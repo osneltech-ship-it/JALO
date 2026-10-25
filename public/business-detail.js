@@ -203,6 +203,7 @@
       }catch(error){cloudError(error);button.disabled=false;refresh();}
     };
   }
+  window.jaloPolishBusinessDetail=showDetail;
   route=function(){
     const result=baseRoute();
     const [page,id]=location.hash.replace(/^#\/?/,'').split('/');

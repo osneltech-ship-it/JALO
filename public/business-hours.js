@@ -31,7 +31,7 @@
   }
   let queued=false;
   function mount(force=false){
-    const match=location.hash.match(/^#\/negocio\/([^/?]+)/),profile=document.querySelector('.jd-profile');
+    const match=location.hash.match(/^#\/negocio\/([^/?]+)/)||(!location.hash&&window.JALO_ENTRY_BUSINESS?[null,window.JALO_ENTRY_BUSINESS.id]:null),profile=document.querySelector('.jd-profile');
     if(!match||!profile||typeof find!=='function')return;
     let id;try{id=decodeURIComponent(match[1]);}catch{return;}
     const business=find(id);if(!business)return;

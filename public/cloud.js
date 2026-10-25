@@ -174,10 +174,18 @@ async function initCloud() {
         refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) });
       history.replaceState(null, "", location.pathname + "#/");
     }
-    await refreshCloud();
+    await refreshCloud(false);
     cloudReady = true;
+    if (window.JALO_ENTRY_USERNAME) {
+      try { await window.jaloResolveEntry(); }
+      catch (error) {
+        shell('<section class="box"><h1>Enlace no disponible</h1><p>' + esc(error.message) + '</p><a class="primary" href="/">Explorar JALO</a></section>');
+        return;
+      }
+    }
+    route();
     if (recovery) changePassword();
-    else if (!cloudSession && !sessionStorage.getItem("jalo-welcome")) {
+    else if (!cloudSession && !window.jaloHasDirectEntry?.() && !sessionStorage.getItem("jalo-welcome")) {
       sessionStorage.setItem("jalo-welcome", "1");
       onboarding();
     }

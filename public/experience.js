@@ -555,6 +555,8 @@ function jaloPermissionWelcome() {
 }
 
 const jaloWelcomeTimer = setInterval(() => {
+  // Un enlace directo no debe quedar cubierto por la bienvenida de permisos.
+  if (window.JALO_DIRECT_VISIT) return;
   if (
     !cloudReady ||
     isPreview() ||

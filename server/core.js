@@ -73,6 +73,7 @@ export function publicBusiness(row) {
       ].map((k) => [k, b[k] ?? null]),
     ),
     id: row.id,
+    username: row.username || null,
   };
 }
 export function privateBusiness(row) {
