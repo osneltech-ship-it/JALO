@@ -12,6 +12,14 @@ export async function processJobs() {
   const results = [];
   for (const job of jobs) {
     try {
+
+      if (
+          job.channel === "whatsapp" &&
+          process.env.WHATSAPP_DELIVERY_MODE === "manual"
+        ) {
+          await finish(job, "skipped", "WhatsApp en modalidad manual");
+          continue;
+        }
       if (job.appointment_id) {
         const a = await db.one("appointments", "id=eq." + job.appointment_id);
         if (!a || a.status !== "confirmada") {

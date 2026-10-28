@@ -5,6 +5,7 @@ import {
   experienceAction,
   TERMS_VERSION,
 } from "../server/experience.js";
+import { manualWhatsapp } from "../server/manual-whatsapp.js";
 import { clientAction, clientBootstrap } from "../server/client.js";
 import { businessExterior } from "../server/core.js";
 import { adminAction } from "../server/admin.js";
@@ -310,6 +311,8 @@ if (a?.business_pending) {
 }
 
 // Centro del creador: mantiene primero los bloqueos de cuenta y activación.
+const manualResult = await manualWhatsapp(action, body, a);
+if (manualResult !== null) return json(res, 200, manualResult);
 const creatorResult = await creatorConsole(action, body, a);
 
 if (creatorResult !== null) {
