@@ -9,7 +9,7 @@ export function validatePush(s){
 export async function pushAction(action,body,a){
  if(!['subscribe','push-unsubscribe','push-test'].includes(action))return null;
  if(!a||a.disabled){const e=new Error('Inicia sesión para activar avisos');e.status=401;throw e;}
- if(action==='subscribe'){const s=validatePush(body.subscription);await db.rpc('jalo_bind_push',{p_actor:a.id,p_subscription:s});return {ok:true};}
+ if(action==='subscribe'){if(!process.env.VAPID_PUBLIC_KEY||!process.env.VAPID_PRIVATE_KEY||!process.env.VAPID_SUBJECT)throw new Error('Configura las tres variables VAPID en Vercel y vuelve a desplegar antes de activar este teléfono.');const s=validatePush(body.subscription);await db.rpc('jalo_bind_push',{p_actor:a.id,p_subscription:s});return {ok:true};}
  if(action==='push-unsubscribe'){if(typeof body.endpoint!=='string')throw new Error('Dispositivo inválido');await db.remove('push_subscriptions','customer_key=eq.'+enc(a.id)+'&subscription->>endpoint=eq.'+enc(body.endpoint));return {ok:true};}
  const endpoint=String(body.endpoint||'');
  const row=await db.one('push_subscriptions','customer_key=eq.'+enc(a.id)+'&subscription->>endpoint=eq.'+enc(endpoint));
@@ -21,7 +21,7 @@ export async function pushAction(action,body,a){
  if(!created?.length)throw new Error('Ya se solicitó una prueba este minuto. Espera al siguiente minuto para repetirla.');
  const job=created[0];
  try{
-  await db.upsert('notifications',{job_id:job.id,target_key:a.id,title:'Prueba de notificaciones',text:'Aviso de prueba solicitado desde tu cuenta.'},'job_id');
+  await db.upsert('notifications',{job_id:job.id,target_key:a.id,title:'Prueba de notificaciones',device_silent:true,text:'Aviso de prueba solicitado desde tu cuenta.'},'job_id');
   const {default:webpush}=await import('web-push');
   webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
   await webpush.sendNotification(subscription,JSON.stringify({title:'JALO · Prueba',body:'¡Funciona! Este es un aviso de prueba de JALO.',tag:'jalo-test-'+job.id,url:new URL('/#/notificaciones',process.env.APP_URL).href}),{TTL:60,timeout:7000});

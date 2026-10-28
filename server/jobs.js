@@ -1,3 +1,4 @@
+import { processDeviceOutbox } from "./device-outbox.js";
 import * as db from "./db.js";
 export function whatsappConfigured() {
   return [
@@ -7,11 +8,13 @@ export function whatsappConfigured() {
   ].every((k) => !!process.env[k]);
 }
 export async function processJobs() {
+  const started=Date.now();
   await db.rpc("jalo_billing");
   const jobs = await db.rpc("jalo_claim_jobs", { p_limit: 5 });
   const results = [];
   for (const job of jobs) {
     try {
+      if(Date.now()-started>20000){await db.patch("jobs","id=eq."+job.id,{status:"pending",lease_until:null});continue;}
 
       if (
           job.channel === "whatsapp" &&
@@ -28,9 +31,15 @@ export async function processJobs() {
         }
       }
       if (job.channel === "push") {
-        await db.upsert("notifications", { job_id:job.id,target_key:job.target_key,business_id:job.business_id,
-          title:job.payload.kind === "billing" ? "Aviso de tu cuenta" : "Tu próxima visita",
-          text:job.payload.text || "Tienes una notificación en JALO" },"job_id");
+        // Phone delivery uses a dedicated outbox. Adopt an existing in-app notice
+        // when this job represents the same confirmation, avoiding duplicate pushes.
+        const text=job.payload.text || "Tienes una notificación en JALO";
+        const previous=await db.one("notifications","target_key=eq."+encodeURIComponent(job.target_key)+"&text=eq."+encodeURIComponent(text)+"&created_at=gte."+encodeURIComponent(new Date(Date.parse(job.due_at)-120000).toISOString())+"&job_id=is.null&order=created_at.desc");
+        if(previous)await db.patch("notifications","id=eq."+previous.id,{job_id:job.id});
+        else await db.upsert("notifications", {job_id:job.id,target_key:job.target_key,business_id:job.business_id,title:job.payload.kind === "billing" ? "Aviso de tu cuenta" : "Tu próxima visita",text},"job_id");
+        await finish(job,"sent");
+        results.push({id:job.id,status:"notice_prepared"});
+        continue;
       }
       if (job.channel === "whatsapp") {
         if (!whatsappConfigured()) {
@@ -106,45 +115,6 @@ export async function processJobs() {
           provider_id: result.messages?.[0]?.id || null,
           last_error: null,
         });
-      } else {
-        const subscriptions = await db.list(
-          "push_subscriptions",
-          "customer_key=eq." + job.target_key,
-        );
-        if (!subscriptions.length) {
-          await finish(job, "skipped", "Sin suscripción push");
-          continue;
-        }
-        if (!process.env.VAPID_PRIVATE_KEY) {
-          await finish(job, "failed", "Push no configurado");
-          continue;
-        }
-        const { default: webpush } = await import("web-push");
-        webpush.setVapidDetails(
-          process.env.VAPID_SUBJECT,
-          process.env.VAPID_PUBLIC_KEY,
-          process.env.VAPID_PRIVATE_KEY,
-        );
-        let sent = 0;
-        for (const s of subscriptions) {
-          try {
-            await webpush.sendNotification(
-              s.subscription,
-              JSON.stringify({
-                title: "JALO",
-                body: job.payload.text || "Tienes una novedad en JALO",
-                tag: "jalo-job-" + job.id,
-                url: new URL("/#/notificaciones", process.env.APP_URL).href,
-              }),
-            );
-            sent++;
-          } catch (e) {
-            if ([404, 410].includes(e.statusCode))
-              await db.remove("push_subscriptions", "id=eq." + s.id);
-            else throw e;
-          }
-        }
-        await finish(job, sent ? "sent" : "skipped");
       }
       results.push({ id: job.id, status: "processed" });
     } catch (e) {
@@ -163,7 +133,8 @@ export async function processJobs() {
       results.push({ id: job.id, error: String(e.message).slice(0, 150) });
     }
   }
-  return results;
+  const device=await processDeviceOutbox({deadline:started+50000});
+  return {jobs:results,device};
 }
 async function finish(job, status, error = null) {
   return db.patch("jobs", "id=eq." + job.id, { status, last_error: error });

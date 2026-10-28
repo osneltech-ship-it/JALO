@@ -1,3 +1,4 @@
+import { transferPayments } from "../server/transfer-payments.js";
 import { usernameAction } from "../server/usernames.js";
 import { directAccess } from "../server/direct-access.js";
 import { pushAction } from "../server/push-action.js";
@@ -313,6 +314,9 @@ if (a?.business_pending) {
 // Centro del creador: mantiene primero los bloqueos de cuenta y activación.
 const manualResult = await manualWhatsapp(action, body, a);
 if (manualResult !== null) return json(res, 200, manualResult);
+const transferResult = await transferPayments(action, body, a);
+if (transferResult !== null) return json(res, 200, transferResult);
+
 const creatorResult = await creatorConsole(action, body, a);
 
 if (creatorResult !== null) {
@@ -842,6 +846,8 @@ if (a?.role === "cliente") {
       return json(res, 200, { ok: true });
     }
     if (action === "invoice-report") {
+      if(body.method==="transferencia") throw new Error("Adjunta la captura desde Pagar mi estado de cuenta para enviar la transferencia a revisión.");
+      if(await db.one("transfer_reports","invoice_id=eq."+eq(body.id)+"&status=eq.pending"))throw new Error("Tu transferencia ya está en revisión; espera la respuesta de administración.");
       const i = await db.one("invoices", "id=eq." + eq(body.id));
       if (!i || i.status === "pagado")
         throw new Error("Estado de cuenta no disponible");
@@ -872,6 +878,7 @@ if (a?.role === "cliente") {
     }
     if (action === "invoice-settle") {
       owner(a);
+      if(await db.one("transfer_reports","invoice_id=eq."+eq(body.id)+"&status=eq.pending"))throw new Error("Revisa el comprobante desde Revisar transferencias para conservar la trazabilidad.");
       if (
         !["transferencia", "efectivo"].includes(body.method) ||
         !text(body.reference, 150)
