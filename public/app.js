@@ -68,7 +68,8 @@ const money = (v) =>
   new Intl.NumberFormat("es-MX", {
     style: "currency",
     currency: "MXN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(v);
 const find = (id) => data.businesses.find((b) => b.id === id);
 const today = () =>

@@ -84,8 +84,11 @@ async function cloudAPI(action, body = null, params = {}) {
     },
   );
   const result = await r.json();
-  if (!r.ok)
-    throw new Error(result.error || "No se pudo completar la operación");
+  if (!r.ok) {
+    const error = new Error(result.error || "No se pudo completar la operación");
+    error.status = r.status;
+    throw error;
+  }
   return result;
 }
 async function refreshCloud(render = true) {
@@ -443,6 +446,10 @@ function installCloudOverrides() {
   };
   const localConfirm = confirm;
   confirm = function (id) {
+    if (!data.bookings.some(appointment => appointment.id === id) && sessionStorage.getItem('jalo-last-confirmed') === id) {
+      shell('<section class="box"><h1>Tu cita quedó confirmada</h1><p>Consulta los detalles en Mis citas cuando vuelva la conexión.</p><a class="primary" href="#/citas">Ver mis citas</a></section>', 'citas');
+      return;
+    }
     localConfirm(id);
     document.querySelectorAll(".notice").forEach((el) => {
       if (el.textContent.includes("demostración"))
