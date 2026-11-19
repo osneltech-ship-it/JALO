@@ -19,7 +19,7 @@
  }catch(error){cloudError(error);}finally{busy=false;}}
  function confirmCancel(){modal(`<h2>¿Solicitar la cancelación?</h2><p>Se emitirá la liquidación del ciclo en curso y se impedirán nuevas reservas y promociones. El negocio se ocultará cuando administración valide todos los pagos. Las citas existentes se conservan: coordina su atención con tus clientes.</p><div class="row"><button type="button" class="secondary" id="jalo-contract-back">Volver</button><button type="button" class="primary" id="jalo-contract-confirm">Confirmar solicitud</button></div>`);
   document.getElementById('jalo-contract-back').onclick=closeModal;
-  document.getElementById('jalo-contract-confirm').onclick=async e=>{e.currentTarget.disabled=true;try{await wf('contract-cancel',{business:businessId(),confirm:true});await refreshCloud(false);closeModal();await window.jaloRefreshPayments?.();footer();await status();}catch(error){cloudError(error);if(e.currentTarget.isConnected)e.currentTarget.disabled=false;}};
+  document.getElementById('jalo-contract-confirm').onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{await wf('contract-cancel',{business:businessId(),confirm:true});await refreshCloud(false);closeModal();await window.jaloRefreshPayments?.();footer();await status();}catch(error){cloudError(error);if(button.isConnected)button.disabled=false;}};
  }
  let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;footer();});}).observe(document.body,{childList:true,subtree:true});footer();
 })();

@@ -1,0 +1,110 @@
+/* Panel de negocio. La textura pertenece al documento, no al viewport dinámico. */
+body.jalo-business-pro {
+  --jb-ink: #132c23;
+  --jb-green: #076448;
+  --jb-mint: #e5f4ec;
+  --jb-line: #dce8e1;
+  --jb-panel: #f8fbf8;
+  position: relative;
+  min-height: 100vh;
+  background: #092f25;
+}
+body.jalo-business-pro::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 720px;
+  height: clamp(420px, 85svh, 800px);
+  background: linear-gradient(180deg, #092f2520 10%, #092f25 100%),
+    url('./business-background.webp') center top / cover no-repeat;
+}
+.jalo-business-pro .content { padding-inline: clamp(14px, 3vw, 28px) !important; }
+.jalo-business-pro .content .jbp-header {
+  padding: clamp(16px, 3vw, 28px);
+  margin-bottom: 16px !important;
+  background: linear-gradient(118deg, #0c3229, #125a45);
+  border: 1px solid #ffffff30;
+  border-radius: 20px;
+}
+.jalo-business-pro .jbp-header strong {
+  font-size: clamp(17px, 3vw, 25px);
+  letter-spacing: -.03em;
+  line-height: 1.2;
+}
+.jalo-business-pro .jbp-header button { flex-shrink: 0; min-width: 44px; min-height: 44px; }
+.jb-work-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.jb-work-links a {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 62px;
+  padding: 10px;
+  border: 1px solid var(--jb-line);
+  border-radius: 14px;
+  color: var(--jb-ink);
+  background: var(--jb-panel);
+  text-decoration: none;
+}
+.jb-work-links a:hover { background: var(--jb-mint); }
+.jb-work-links strong, .jb-work-links small { display: block; }
+.jb-work-links strong { font-size: 13px; }
+.jb-work-links small { margin-top: 2px; color: #486256; font-size: 11px; line-height: 1.3; }
+.jb-work-icon {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--jb-mint);
+  color: var(--jb-green);
+}
+.jb-work-icon svg { width: 17px; height: 17px; }
+.jb-work-arrow { color: var(--jb-green); font-size: 19px; }
+.jb-work-overview-grid { display: grid; gap: 14px; }
+.jb-work-section-head, .jb-work-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.jb-work-section-head a { color: var(--jb-green); font-weight: 700; font-size: 12px; }
+.jalo-business-pro .jb2-next {
+  margin: 0;
+  padding: 14px;
+  color: var(--jb-ink);
+  background: var(--jb-panel);
+  border: 1px solid var(--jb-line);
+  border-radius: 18px;
+}
+.jalo-business-pro .jb2-next h2 { color: var(--jb-ink); margin: 0 0 10px; }
+.jalo-business-pro .jb2-next .jb2-simple-empty { color: #486256; }
+.jalo-business-pro .jb2-agenda,
+.jalo-business-pro .jb3-preview,
+.jalo-business-pro .jb3-program {
+  border-radius: 18px;
+}
+.jalo-business-pro .jb2-week button, .jalo-business-pro .jb2-appt-actions button { min-height: 40px; }
+.jalo-business-pro .jb2-time, .jalo-business-pro .jb2-metrics strong { font-variant-numeric: tabular-nums; }
+.jalo-business-pro :where(button,a,input,summary):focus-visible { outline: 3px solid #20ab7a; outline-offset: 2px; }
+@media (min-width: 960px) {
+  .jb-work-overview-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 640px) {
+  .jb-work-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .jb-work-links a { grid-template-columns: 30px minmax(0,1fr); }
+  .jb-work-icon { height: 30px; }
+  .jb-work-arrow { display: none; }
+  .jb-work-date { flex-wrap: wrap; justify-content: flex-end; }
+}
+.jalo-business-pro .jb-work-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  margin-bottom: 12px;
+}
+.jalo-business-pro .jb-work-picker select { max-width: min(100%, 320px); }

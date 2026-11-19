@@ -1117,6 +1117,8 @@ function cloudBillingConfig() {
 setInterval(async () => {
   if (!cloudReady || document.visibilityState !== "visible" || $("#modal").open)
     return;
+  // El panel del negocio se actualiza por secciones en live-sync.js.
+  if (data.role === "negocio") return;
   if (!/^#\/(admin|negocio-panel|citas)(\/|$)/.test(location.hash)) return;
   try {
     await refreshCloud(false);

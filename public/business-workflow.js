@@ -794,10 +794,14 @@ async function businessWorkspace(tab = "resumen", forcedId = null) {
 
   const b = find(businessId);
 
+  const routeAtRequest = location.hash;
   const r = await wf("workspace", {
     business: businessId,
     month: workflowState.month,
   });
+
+  if (data.role === 'negocio' &&
+      (location.hash !== routeAtRequest || workflowState.currentBusiness !== businessId)) return;
 
   const nav = [
     ["resumen", "Resumen"],
