@@ -2520,7 +2520,7 @@
       rgba(5, 40, 29, 0.12),
       rgba(5, 40, 29, 0.22)
     ),
-    url("./fondo-cliente.webp");
+    url("./fondo-cliente.png");
 
   background-position: center;
   background-size: cover;
@@ -2582,7 +2582,7 @@
       rgba(3, 31, 23, .48),
       rgba(5, 58, 41, .32)
     ),
-    url("./fondo-cliente.webp");
+    url("./fondo-cliente.png");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -3943,7 +3943,7 @@
       rgba(3, 31, 23, .42),
       rgba(5, 58, 41, .28)
     ),
-    url("/fondo-cliente.webp?v=2");
+    url("/fondo-cliente.png?v=2");
 
   background-position: center;
   background-size: cover;
@@ -4313,7 +4313,7 @@
       rgba(3, 31, 23, .25),
       rgba(5, 58, 41, .2)
     ),
-    url("/fondo-cliente.webp?v=3") center / cover no-repeat,
+    url("/fondo-cliente.png?v=3") center / cover no-repeat,
     #083c2e;
 }
 
@@ -4378,7 +4378,7 @@
       rgba(3, 31, 23, .25),
       rgba(5, 58, 41, .2)
     ),
-    url("/fondo-cliente.webp?v=3") center / cover no-repeat,
+    url("/fondo-cliente.png?v=3") center / cover no-repeat,
     #083c2e;
 }
 

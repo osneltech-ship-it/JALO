@@ -1,13 +1,15 @@
-JALO · Proyecto actualizado
-==========================
+JALO 2.0 - PROYECTO COMPLETO
 
-1. Descomprime el ZIP y abre la carpeta JALO en VS Code.
-2. Usa Node 22. En la terminal ejecuta npm ci, npm test, npm run build y npm run dev.
-3. Abre http://localhost:5173/preview.html para explorar con datos de muestra.
-4. Para conectar el proyecto, copia .env.example como .env.local e incorpora tus valores de Supabase.
-5. Antes de desplegar, lee ACTUALIZAR_JALO.md y ejecuta database/DIAGNOSTICO_FUNCIONES.sql
-   en el editor SQL de una copia de tu base. Este diagnóstico solo consulta el catálogo.
+Abre la carpeta JALO en VS Code:
+ npm install
+ npm run dev
 
-El ZIP incluye el código de la interfaz, la API, pruebas, recursos PWA, SQL disponible y
-una carpeta dist recompilada. La base de datos, usuarios y claves residen en tus servicios.
-Configura en Vercel npm run build como compilación y dist como carpeta de salida.
+Aplicación: http://localhost:5173
+Tres vistas provisionales: http://localhost:5173/preview.html
+
+Para actualizar Supabase sin borrar tus datos:
+lee README.md y ejecuta database/03_cliente_v2.sql.
+
+No subas .env.local a GitHub.
+El registro sin verificación requiere desactivar Confirm email en Supabase.
+La cuenta creadora se asigna por UUID desde SQL, no por escribir un correo.

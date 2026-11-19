@@ -75,17 +75,6 @@
     document.querySelector('#jd-reserve').onclick = () => reserveMultiple(id,[...selected.get(id)]);
     const back=[...document.querySelectorAll('.client-content > a.text-link')].find(el=>el.getAttribute('href')==='#/');
     if(back){back.classList.add('jd-back');back.innerHTML='<span aria-hidden="true">‹</span> Volver a explorar';}
-    const navigation=document.createElement('nav');
-    navigation.className='jalo-detail-nav';
-    navigation.setAttribute('aria-label','Ficha del negocio');
-    for(const [label,selector] of [['Servicios','.jd-services'],['Fotos','.jd-gallery'],['Opiniones','.jd-customer-rating']]){
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=label;
-      button.onclick=()=>document.querySelector(selector)?.scrollIntoView({block:'start'});
-      if(label!=='Fotos'||photos.length)navigation.append(button);
-    }
-    document.querySelector('.jd-profile').after(navigation);
     renderTopRating(id);
   }
   function updateStats(stats) {
@@ -186,28 +175,32 @@
     const b=find(id); if (!b || !indices.length)return;
     const items=indices.map(i=>b.services[i]);
     const duration=items.reduce((n,s)=>n+Number(s.duration),0),price=items.reduce((n,s)=>n+Number(s.price),0);
-    modal(`<form id="jd-book-form" class="jd-book"><h2>Reserva en ${esc(b.name)}</h2><fieldset class="jalo-book-stage"><legend>1. Servicios</legend><div class="jd-book-items">${items.map(s=>`<div><span>${esc(s.name)}</span><strong>${money(Number(s.price))}</strong></div>`).join('')}</div><div class="jd-book-total"><strong>${money(price)}</strong><span>${duration} min · pago en el local</span></div></fieldset><fieldset class="jalo-book-stage"><legend>2. Horario</legend><div class="form-row"><label>Profesional<select name="staff" required>${(b.staff || []).map(s=>`<option>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input name="date" type="date" value="${today()}" min="${today()}" required></label></div><label>Horario<select name="time" required><option value="">Consultando…</option></select></label><button type="button" class="text-link" data-refresh-slots>Actualizar horarios</button></fieldset><fieldset class="jalo-book-stage"><legend>3. Confirma tus datos</legend><label>Tu nombre<input name="name" required maxlength="80" value="${esc(data.profile?.name || '')}"></label><label>Teléfono<input name="phone" type="tel" required maxlength="30" value="${esc(data.profile?.phone || '')}"></label><label>Indicaciones · opcional<textarea name="notes" maxlength="500" rows="2"></textarea></label></fieldset><p role="status" class="jalo-book-status"></p><button type="submit" class="primary full">Confirmar reservación</button></form>`);
-    const form=document.querySelector('#jd-book-form');
-    const refresh=window.jaloBindBookingSlots(form,b,()=>duration);
-    form.elements.staff.onchange=()=>refresh();
-    form.elements.date.onchange=()=>refresh();
-    form.querySelector('[data-refresh-slots]').onclick=()=>refresh({preserve:true});
-    refresh();
+    modal(`<form id="jd-book-form" class="jd-book"><h2>Tu reservación</h2><p>${esc(b.name)}</p><div class="jd-book-items">${items.map(s=>`<div><span>${esc(s.name)}</span><strong>${money(Number(s.price))}</strong></div>`).join('')}</div><div class="jd-book-total"><strong>${money(price)}</strong><span>${duration} min · pago en el local</span></div><div class="form-row"><label>Profesional<select name="staff" required>${(b.staff || []).map(s=>`<option>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input name="date" type="date" value="${today()}" min="${today()}" required></label></div><label>Horario<select name="time" required><option value="">Consultando…</option></select></label><label>Tu nombre<input name="name" required maxlength="80" value="${esc(data.profile?.name || '')}"></label><label>Teléfono<input name="phone" type="tel" required maxlength="30" value="${esc(data.profile?.phone || '')}"></label><label>Indicaciones · opcional<textarea name="notes" maxlength="500" rows="2"></textarea></label><button type="submit" class="primary full">Confirmar reservación</button></form>`);
+    const form=document.querySelector('#jd-book-form');let request=0;
+    async function refresh() {
+      const seq=++request,staff=form.elements.staff.value,date=form.elements.date.value;
+      form.elements.time.innerHTML='<option value="">Consultando…</option>';
+      try {
+        const result=await cloudAPI('availability',null,{business:id,date});
+        if(seq!==request || !form.isConnected)return;
+        const weekday=new Date(`${date}T12:00:00Z`).getUTCDay(),daily=window.jaloHoursFor(b.hours,weekday);
+        const slots=[],open=minutes(daily.open || '00:00'),close=minutes(daily.close || '00:00');
+        if(!daily.closed) for(let m=open;m+duration<=close;m+=15){
+          const time=`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+          const blocked=(result.busy || []).some(a=>a.staff===staff && m<minutes(a.time)+Number(a.duration) && m+duration>minutes(a.time));
+          if(!blocked && Date.parse(`${date}T${time}:00-07:00`)>Date.now())slots.push(time);
+        }
+        form.elements.time.innerHTML=slots.length ? '<option value="">Selecciona un horario</option>'+slots.map(t=>`<option>${t}</option>`).join('') : '<option value="">No hay horarios para estos servicios</option>';
+      }catch(error){if(seq===request && form.isConnected)form.elements.time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(error);}
+    }
+    form.elements.staff.onchange=refresh;form.elements.date.onchange=refresh;refresh();
     form.onsubmit=async event=>{
-      event.preventDefault();
-      const button=event.submitter;
-      if(button.disabled || form.elements.time.disabled || !form.elements.time.value)return;
-      button.disabled=true;
-      const status=form.querySelector('.jalo-book-status');
-      status.textContent='Confirmando tu cita…';
+      event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;
       try {
         const fields=Object.fromEntries(new FormData(form));
         const result=await cloudAPI('book',{...fields,business:id,serviceIndices:indices,whatsappConsent:true});
-        try{sessionStorage.setItem('jalo-last-confirmed',result.id);}catch{} await refreshCloud(false).catch(()=>{});closeModal();location.hash=`#/confirmacion/${result.id}`;route();
-      }catch(error){
-        status.textContent=error.message || 'Revisa tu conexión e inténtalo de nuevo.';
-        if(error.status===409)await refresh();
-      }finally{if(form.isConnected)button.disabled=false;}
+        await refreshCloud(false);closeModal();location.hash=`#/confirmacion/${result.id}`;route();
+      }catch(error){cloudError(error);button.disabled=false;refresh();}
     };
   }
   window.jaloPolishBusinessDetail=showDetail;

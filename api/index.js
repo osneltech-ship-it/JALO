@@ -673,14 +673,14 @@ if (a?.role === "cliente") {
     params
   );
 
+  const row = await db.one(
+    "appointments",
+    "id=eq." + result.id
+  );
+
   if (process.env.GOOGLE_CLIENT_ID) {
-    try {
-      const row = await db.one("appointments", "id=eq." + result.id);
-      const { syncParticipants } = await import("../server/calendar.js");
-      await syncParticipants(row);
-    } catch (error) {
-      console.error("La cita se guardó, pero falló la sincronización del calendario", error.code || error.name);
-    }
+    const { syncParticipants } = await import("../server/calendar.js");
+    await syncParticipants(row);
   }
 
   return json(res, 201, result);

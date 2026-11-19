@@ -10,7 +10,7 @@ function heading(){return `<header class="jc-head"><div><h1>Centro de control</h
 admin=function(tab='resumen'){
  if(data.role!=='creador')return oldAdmin(tab);
  document.body.classList.add('jalo-creator-console');current=tab;page=0;rows=[];last='';generation++;
- if(!sections[tab]){oldAdmin(tab);const host=document.querySelector('.content');if(host){host.querySelectorAll('.dashboard-greeting,.owner-tabs').forEach(n=>n.remove());host.insertAdjacentHTML('afterbegin',heading()+(tab==='resumen'?'<section class="jalo-admin-queue" aria-label="Acciones de administración"><a href="#/admin/negocios">Revisar negocios</a><a href="#/admin/cobranza">Revisar cobranza</a><a href="#/admin/reportes">Revisar reportes</a></section>':''));}return;}
+ if(!sections[tab]){oldAdmin(tab);const host=document.querySelector('.content');if(host){host.querySelectorAll('.dashboard-greeting,.owner-tabs').forEach(n=>n.remove());host.insertAdjacentHTML('afterbegin',heading());}return;}
  shell(heading()+`<section class="jc-panel"><div class="jc-toolbar"><h2>${esc(sections[tab][1])}</h2>${tab==='negocios'?'<button id="jc-new">Añadir negocio</button>':tab==='usuarios'?'<button id="jc-account">Crear cuenta</button>':''}<button id="jc-refresh">Actualizar</button></div><div id="jc-records" aria-live="polite">Consultando registros…</div><div class="jc-pages"><button id="jc-prev">Anterior</button><span id="jc-page"></span><button id="jc-next">Siguiente</button></div></section>`,'admin');
  document.getElementById('jc-new')?.addEventListener('click',()=>cloudBusinessEditor());
  document.getElementById('jc-account')?.addEventListener('click',createAccount);

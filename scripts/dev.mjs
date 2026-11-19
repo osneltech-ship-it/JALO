@@ -4,16 +4,12 @@ import path from "node:path";
 import handler from "../api/index.js";
 import * as webhook from "../api/webhook.js";
 const root = path.resolve("public");
-const port = Number(process.env.PORT || 5173);
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".png": "image/png",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".jpg": "image/jpeg",
   ".webmanifest": "application/manifest+json",
 };
 http
@@ -23,7 +19,7 @@ http
       if (url.pathname === "/api/webhook") {
         let bytes = "";
         for await (const chunk of req) bytes += chunk;
-        const request = new Request(`http://localhost:${port}` + req.url, {
+        const request = new Request("http://localhost:5173" + req.url, {
           method: req.method,
           headers: req.headers,
           ...(req.method === "POST" ? { body: bytes } : {}),
@@ -52,4 +48,4 @@ http
       res.end("Archivo no encontrado");
     }
   })
-  .listen(port, "127.0.0.1", () => console.log(`JALO: http://localhost:${port}`));
+  .listen(5173, "127.0.0.1", () => console.log("JALO: http://localhost:5173"));

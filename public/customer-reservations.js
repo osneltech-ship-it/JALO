@@ -15,15 +15,15 @@
 
   const ads = [
     {
-      image: "/anuncios/jalo-anuncio-1.webp",
+      image: "/anuncios/jalo-anuncio-1.png",
       alt: "Descubre negocios de Navojoa en JALO",
     },
     {
-      image: "/anuncios/jalo-anuncio-2.webp",
+      image: "/anuncios/jalo-anuncio-2.png",
       alt: "Elige tu servicio y reserva tu próxima cita en JALO",
     },
     {
-      image: "/anuncios/jalo-anuncio-3.webp",
+      image: "/anuncios/jalo-anuncio-3.png",
       alt: "Descubre los beneficios de fidelidad en JALO",
     },
   ];
@@ -108,11 +108,8 @@
     baseHome();
     clearInterval(bannerTimer);
 
-    const results = document.querySelector("#clientresults");
-    if (!results) return;
-
-    const host = document.createElement("aside");
-    results.after(host);
+    const host = document.querySelector(".market-welcome");
+    if (!host) return;
 
     host.classList.add("jalo-ad-carousel");
     host.setAttribute("aria-label", "Anuncios de JALO");
@@ -125,7 +122,7 @@
             src="${ad.image}"
             alt="${ad.alt}"
             class="jalo-ad-slide ${i === 0 ? "is-active" : ""}"
-            ${i === 0 ? 'loading="lazy"' : 'loading="lazy"'}
+            ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}
             aria-hidden="${i !== 0}"
           >
         `).join("")}
@@ -144,12 +141,12 @@
         </div>
 
         <button type="button" class="jalo-ad-pause"
-          aria-label="Reproducir anuncios">▶</button>
+          aria-label="Pausar anuncios">Ⅱ</button>
       </div>
     `;
 
     let index = 0;
-    let paused = true;
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const pauseButton = host.querySelector(".jalo-ad-pause");
 
