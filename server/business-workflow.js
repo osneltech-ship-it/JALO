@@ -90,14 +90,6 @@ export function businessPlan(category) {
   };
 }
 
-function openingPrice() {
-  const d = dateOnly();
-
-  return d >= "2026-12-01" && d <= "2027-05-31"
-    ? 20930
-    : 29900;
-}
-
 async function notify(keys, business, title, message) {
   for (const key of [...new Set(keys)].filter(Boolean)) {
     await db.insert("notifications", {
@@ -322,6 +314,7 @@ if (adsResult !== null) {
       opening: r.opening_cents,
       monthlyNet: r.monthly_net_cents,
       monthlyTotal: r.monthly_total_cents,
+      annualCents: r.annual_cents,
     };
   }
 
@@ -474,25 +467,16 @@ if (adsResult !== null) {
       gallery: [],
     });
 
-    const plan = businessPlan(category);
-    const opening = openingPrice();
+    const opening = (await db.one("settings", "id=eq.1")).annual_cents;
+    const plan = {net:0,total:0};
     const contractToken = token();
 
-    let expires = new Date(Date.now() + 7 * 86400000);
-
-    if (
-      opening === 20930 &&
-      expires > new Date("2027-06-01T00:00:00-07:00")
-    ) {
-      expires = new Date("2027-06-01T00:00:00-07:00");
-    }
+    const expires = new Date(Date.now() + 7 * 86400000);
 
     const summary = [
       `Negocio: ${r.business_name}`,
-      `Apertura: $${(opening / 100).toFixed(2)} MXN.`,
-      `Mensualidad: $${(plan.net / 100).toFixed(2)} + IVA 16%.`,
-      `Total mensual: $${(plan.total / 100).toFixed(2)} MXN.`,
-      "Comisión: 1% por cita agendada, conforme a los acuerdos de JALO.",
+      `Membresía anual: $${(opening / 100).toFixed(2)} MXN.`,
+      "Tres meses sin comisión desde la activación. Después, 1% por cita agendada si mantienes visibilidad en el catálogo; puedes desactivarla y seguir reservando por enlace directo.",
       "Publicidad opcional: $93 MXN por cada bloque de 48 horas.",
       "",
       terms,
@@ -509,6 +493,7 @@ if (adsResult !== null) {
         contract_token_hash: hash(contractToken),
         contract_expires_at: expires.toISOString(),
         opening_cents: opening,
+        annual_cents: opening,
         monthly_net_cents: plan.net,
         monthly_total_cents: plan.total,
         signature_name: null,
@@ -600,6 +585,7 @@ if (!existingBusiness) {
       approved: false,
       opened: dateOnly(),
       monthly_cents: r.monthly_total_cents,
+      annual_cents: r.annual_cents,
       penalty_cents: 5000,
     });
   } catch (error) {

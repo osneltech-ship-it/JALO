@@ -1099,14 +1099,14 @@ function cloudValidatePayment(id) {
 }
 function cloudBillingConfig() {
   modal(
-    `<h2 style="margin-top:20px">Valores para nuevos negocios</h2><form id="cloudfees"><label for="cloudfee">Mensualidad MXN</label><input id="cloudfee" type="number" min="0" step="0.01" required value="${data.settings.monthlyFee}"><label for="cloudpenalty">Penalización MXN</label><input id="cloudpenalty" type="number" min="0" step="0.01" required value="${data.settings.penalty}"><p class="notice">Comisión fija: 1% de cada cita agendada. Puedes configurar importes distintos al editar cada negocio.</p><button class="primary full">Guardar</button></form>`,
+    `<h2 style="margin-top:20px">Valores para nuevos negocios</h2><form id="cloudfees"><label for="cloudfee">Membresía anual MXN (nuevos negocios)</label><input id="cloudfee" type="number" min="0" step="0.01" required value="${data.settings.annualFee ?? 199}"><label for="cloudpenalty">Penalización MXN</label><input id="cloudpenalty" type="number" min="0" step="0.01" required value="${data.settings.penalty}"><p class="notice">Tres meses sin comisión; después, 1% opcional. Los contratos anteriores conservan su tarifa.</p><button class="primary full">Guardar</button></form>`,
   );
   $("#cloudfees").onsubmit = (e) => {
     e.preventDefault();
     cloudMutation(
       "settings",
       {
-        monthlyFee: Number($("#cloudfee").value),
+        annualFee: Number($("#cloudfee").value),
         penalty: Number($("#cloudpenalty").value),
       },
       () => admin("cobranza"),

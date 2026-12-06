@@ -358,7 +358,8 @@ if (adminResult !== null) {
       const ids = own.map((b) => b.id);
       const isAdmin = a?.role === "creador",
         isBusiness = a?.role === "negocio";
-      const visible = isAdmin ? all : isBusiness ? own : live;
+      const directory = live.filter(b => b.annual_cents == null || b.commission_enabled !== false);
+      const visible = isAdmin ? all : isBusiness ? own : directory;
       const appts = await db.list(
         "appointments",
         isAdmin
@@ -426,7 +427,7 @@ if (adminResult !== null) {
               "jobs",
               "target_key=eq." + key + "&order=created_at.desc&limit=100",
             );
-      const extras = a ? await clientBootstrap(a, ids, live.map(b=>b.id)) : { offers:[],reports:[],receipts:[] };
+      const extras = a ? await clientBootstrap(a, ids, directory.map(b=>b.id)) : { offers:[],reports:[],receipts:[] };
       return json(res, 200, {
         ...extras,
         me: a
@@ -447,7 +448,7 @@ if (adminResult !== null) {
         businesses: visible.map((b) =>
           isAdmin || isBusiness ? privateBusiness(b) : a ? publicBusiness(b) : businessExterior(b),
         ),
-        publicBusinesses: live.map(a ? publicBusiness : businessExterior),
+        publicBusinesses: directory.map(a ? publicBusiness : businessExterior),
         businessPopularity: await db.rpc("jalo_business_popularity"),
         bookings: a ? appts.map(appointment) : [],
         invoices: invoiceRows.map((i) =>
@@ -515,6 +516,7 @@ if (adminResult !== null) {
         })),
         settings: {
           monthlyFee: settings.monthly_cents / 100,
+          annualFee: settings.annual_cents / 100,
           penalty: settings.penalty_cents / 100,
           commission: 1,
         },
@@ -775,6 +777,7 @@ if (a?.role === "cliente") {
         // Si cambia la categoría y no se indicó una cuota manual,
         // aplica la tarifa correspondiente con IVA.
         if (
+          existing?.annual_cents == null &&
           body.monthlyFee === undefined &&
           existing?.body.cat !== clean.cat
         ) {
@@ -802,7 +805,7 @@ if (a?.role === "cliente") {
             throw new Error("Fecha de apertura inválida");
           row.opened = body.opened;
         }
-        if (body.monthlyFee !== undefined)
+        if (body.monthlyFee !== undefined && existing?.annual_cents == null)
           row.monthly_cents = cents(body.monthlyFee);
         if (body.penalty !== undefined) row.penalty_cents = cents(body.penalty);
         if (body.ownerId) {
@@ -823,10 +826,17 @@ if (a?.role === "cliente") {
       });
       return json(res, 200, { id, approved: row.approved });
     }
+    if (action === "business-visibility") {
+      if (!a || a.disabled || a.role !== "negocio" || typeof body.enabled !== "boolean") throw new Error("Acceso no autorizado");
+      const b = await db.one("businesses", "id=eq." + eq(body.business));
+      if (!b || b.owner_id !== a.id || b.annual_cents == null) throw new Error("Negocio no autorizado");
+      await db.patch("businesses", "id=eq." + eq(b.id), {commission_enabled: body.enabled});
+      return json(res, 200, {ok:true});
+    }
     if (action === "settings") {
       owner(a);
       await db.patch("settings", "id=eq.1", {
-        monthly_cents: cents(body.monthlyFee),
+        ...(body.annualFee !== undefined ? {annual_cents: cents(body.annualFee)} : {monthly_cents: cents(body.monthlyFee)}),
         penalty_cents: cents(body.penalty),
       });
       return json(res, 200, { ok: true });

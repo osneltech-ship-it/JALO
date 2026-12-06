@@ -235,10 +235,7 @@ export async function adminAction(action, body, actor) {
     if (!account?.id) fail("No se confirmó la cuenta", 503);
 
     const today = dateOnly();
-    const opening =
-      today >= "2026-12-01" && today <= "2027-05-31"
-        ? 20930
-        : 29900;
+    const opening = (await db.one("settings", "id=eq.1")).annual_cents;
 
     try {
       await db.rpc("jalo_admin_create_business", {

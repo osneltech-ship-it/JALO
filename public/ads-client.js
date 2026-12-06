@@ -3,13 +3,13 @@
   'use strict';
   const previousWorkspace=businessWorkspace, previousRoute=route;
   let items=[],counts=[],page=1,hasMore=false,loading=false,offset=0,portalBusy=false;
-  let player=null,observer=null,origin=null,muted=true,playingId=null;
+  let player=null,observer=null,origin=null,muted=true,playingId=null,autoOpen=false;
   const viewTimers=new Map(),seen=new Set(),reactionBusy=new Set();
   function stopView(id){clearTimeout(viewTimers.get(id));viewTimers.delete(id);}
   function startView(id){if(seen.has(id)||viewTimers.has(id)||document.hidden)return;viewTimers.set(id,setTimeout(async()=>{viewTimers.delete(id);if(!player||playingId!==id||document.hidden)return;const el=[...player.querySelectorAll('.jr-item')].find(x=>x.dataset.reelId===id),track=player.querySelector('.jr-track');if(!el||!track)return;const r=el.getBoundingClientRect(),t=track.getBoundingClientRect();if(Math.max(0,Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top))/r.height<.7)return;try{await wf('ad-view',{id});seen.add(id);}catch{}},3000));}
   const emojis={like:['👍','Me gusta'],heart:['💚','Me encanta'],laugh:['😆','Me divierte'],wow:['😮','Me asombra']};
   const now=()=>Date.now()+offset;
-  const valid=ad=>Date.parse(ad.endsAt)>now();
+  const valid=ad=>Date.parse(ad.endsAt || ad.ends_at)>now();
   const onOffers=()=>location.hash.replace(/\/$/,'')==='#/ofertas' && data.role==='cliente';
   const reactionPaths={
     heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
@@ -68,7 +68,7 @@
       page=result.page;hasMore=result.hasMore;
       items=append?items.concat(result.items.filter(a=>!items.some(b=>b.id===a.id))):result.items;
       counts=append?counts.concat(result.reactions || []):result.reactions || [];
-      if(onOffers())renderFeed();
+      if(onOffers()){renderFeed();if(autoOpen && !append && items.some(valid)){autoOpen=false;openReels(items.find(valid).id,document.querySelector("#ja-open-reels"));}}
       return result.items;
     }catch(error){
       if(!items.length && onOffers()){
@@ -79,7 +79,7 @@
   }
   clientOffers=function(){
     if(isGuest())return needAccount();
-    items=[];counts=[];page=1;hasMore=false;
+    items=[];counts=[];page=1;hasMore=false;autoOpen=true;
     shell(`<section class="ja-page"><div class="ja-heading"><div><h1>¿JALAS un ofertón?</h1></div><button id="ja-open-reels" type="button">▶ Ver reels</button></div><div id="ja-feed" class="ja-grid"><div class="ja-empty">Cargando anuncios…</div></div><button id="ja-more" class="secondary ja-more" hidden>Cargar más</button></section>`,'ofertas');
     document.querySelector('#ja-open-reels').onclick=event=>{
       if(!items.some(valid))return toast('Todavía no hay anuncios activos.');
@@ -130,7 +130,7 @@
     });
   }
   function openReels(id,button){
-    if(player)return;origin=button;muted=true;
+    if(player)return;autoOpen=false;origin=button;muted=true;
     const dialog=document.createElement('dialog');dialog.className='jr-dialog';dialog.setAttribute('aria-label','Anuncios de negocios');
     dialog.innerHTML=`<div class="jr-top"><strong>JALO <span>Reels</span></strong><div><button class="jr-sound" aria-label="Activar sonido">🔇</button><button class="jr-close" aria-label="Cerrar reels">×</button></div></div><div class="jr-track">${items.filter(valid).map(reel).join('')}</div>`;
     document.body.appendChild(dialog);player=dialog;dialog.showModal();
@@ -272,6 +272,11 @@
       }catch(error){if(!uploadAbort.signal.aborted){cloudError(error);status.textContent='No se guardó la publicación. Puedes volver a intentarlo.';button.disabled=false;}}
     };
   }
+  window.jaloAdminAdEditor=async function(){
+    if(data.role!=='creador')return;
+    modal(`<h2>Publicar en nombre de un negocio</h2><label>Negocio<select id="ja-admin-business">${data.businesses.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></label><button type="button" class="primary full" id="ja-admin-load">Consultar campañas</button><div id="ja-campaigns" aria-live="polite"></div>`);
+    document.getElementById('ja-admin-load').onclick=()=>{const id=document.getElementById('ja-admin-business').value;if(id)renderCampaigns(id);};
+  };
   if(typeof customerOfferEditor==='function')customerOfferEditor=function(id){location.hash='#/negocio-panel/publicidad';businessWorkspace('publicidad',id).catch(cloudError);};
   if(typeof hideOffer==='function')hideOffer=function(){location.hash='#/negocio-panel/publicidad';};
   setInterval(async()=>{

@@ -346,13 +346,13 @@ async function showBusinessContract(contractToken) {
 
       <div class="wf-contract-prices">
         <div>
-          <span>Apertura</span>
+          <span>${r.annualCents == null ? "Apertura" : "Membresía anual"}</span>
           <strong>${money(r.opening / 100)}</strong>
         </div>
 
         <div>
-          <span>Mensualidad con IVA</span>
-          <strong>${money(r.monthlyTotal / 100)}</strong>
+          <span>${r.annualCents == null ? "Mensualidad con IVA" : "Comisión inicial"}</span>
+          <strong>${r.annualCents == null ? money(r.monthlyTotal / 100) : "0% · 3 meses"}</strong>
         </div>
       </div>
 
