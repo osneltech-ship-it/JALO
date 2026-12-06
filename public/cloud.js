@@ -672,16 +672,17 @@ function cloudOnboarding() {
 
 function cloudLogin() {
   modal(`
-    <h2 style="margin-top:18px">Entrar a JALO</h2>
+    <div class="jalo-login-heading"><img src="./logo-jalo.png" alt="JALO"><h2>Bienvenido a JALO</h2><p>Inicia sesión para continuar.</p></div>
 
     <form id="cloudlogin">
+      <div id="jalo-login-error" role="alert" tabindex="-1" hidden></div>
       <label for="email">Correo o teléfono del negocio</label>
       <input
         id="email"
         type="text"
         required
         autocomplete="username"
-        placeholder="Tu correo o teléfono de 10 dígitos"
+        placeholder="Correo o teléfono (10 dígitos)"
       >
 
       ${wfPasswordField(
@@ -730,12 +731,16 @@ function cloudLogin() {
   `);
 
   const form = document.getElementById("cloudlogin");
+  const errorBox = form.querySelector("#jalo-login-error");
+  form.querySelector("#password").removeAttribute?.("minlength");
+  form.addEventListener("input", () => { errorBox.hidden = true; });
 
   form.onsubmit = async (event) => {
     event.preventDefault();
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
+    errorBox.hidden = true;
 
     try {
       const username = document.getElementById("email").value.trim();
@@ -759,8 +764,8 @@ function cloudLogin() {
         })
       );
 
-      closeModal();
       await refreshCloud(false);
+      closeModal();
 
       location.hash =
         data.role === "creador"
@@ -771,7 +776,10 @@ function cloudLogin() {
 
       route();
     } catch (error) {
-      cloudError(error);
+      const message = error.message || "No pudimos iniciar sesión. Intenta nuevamente.";
+      errorBox.textContent = /invalid login credentials|invalid_grant/i.test(message) ? "Correo, teléfono o contraseña incorrectos. Revisa tus datos." : message;
+      errorBox.hidden = false;
+      errorBox.focus();
       button.disabled = false;
     }
   };

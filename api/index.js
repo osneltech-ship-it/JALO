@@ -358,7 +358,7 @@ if (adminResult !== null) {
       const ids = own.map((b) => b.id);
       const isAdmin = a?.role === "creador",
         isBusiness = a?.role === "negocio";
-      const directory = live.filter(b => b.annual_cents == null || b.commission_enabled !== false);
+      const directory = live.filter(b => b.commission_enabled !== false);
       const visible = isAdmin ? all : isBusiness ? own : directory;
       const appts = await db.list(
         "appointments",
@@ -829,7 +829,7 @@ if (a?.role === "cliente") {
     if (action === "business-visibility") {
       if (!a || a.disabled || a.role !== "negocio" || typeof body.enabled !== "boolean") throw new Error("Acceso no autorizado");
       const b = await db.one("businesses", "id=eq." + eq(body.business));
-      if (!b || b.owner_id !== a.id || b.annual_cents == null) throw new Error("Negocio no autorizado");
+      if (!b || b.owner_id !== a.id) throw new Error("Negocio no autorizado");
       await db.patch("businesses", "id=eq." + eq(b.id), {commission_enabled: body.enabled});
       return json(res, 200, {ok:true});
     }

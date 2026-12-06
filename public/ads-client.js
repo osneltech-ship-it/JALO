@@ -49,7 +49,7 @@
   function media(ad,reel=false){
     if(ad.media_type!=='video')return `<img src="${esc(ad.mediaURL)}" alt="${esc(ad.title)}" loading="lazy">`;
     if(!reel && ad.thumbnailURL)return `<img src="${esc(ad.thumbnailURL)}" alt="Vista previa de ${esc(ad.title)}" loading="lazy">`;
-    return `<video src="${esc(ad.mediaURL)}${!reel?'#t=0.1':''}" ${ad.thumbnailURL?`poster="${esc(ad.thumbnailURL)}"`:''} ${reel?'loop muted playsinline':'muted playsinline'} preload="${reel?'none':'metadata'}" aria-label="${esc(ad.title)}"></video>`;
+    return `<video src="${esc(ad.mediaURL)}${!reel?'#t=0.1':''}" ${ad.thumbnailURL?`poster="${esc(ad.thumbnailURL)}"`:''} ${reel?'loop playsinline':'muted playsinline'} preload="${reel?'none':'metadata'}" aria-label="${esc(ad.title)}"></video>`;
   }
   function card(ad){return `<article class="ja-card"><button type="button" class="ja-card-media" data-open-reel="${esc(ad.id)}" aria-label="Ver anuncio de ${esc(ad.businessName)}">${media(ad)}<span class="ja-media-label">${ad.media_type==='video'?'▶ Video':'▣ Foto'}</span>${ad.discount?`<span class="ja-discount">${Number(ad.discount)}% OFF</span>`:''}</button><div class="ja-card-info"><small>PUBLICIDAD · ${esc(ad.businessName)}</small><h2>${esc(ad.title)}</h2><p>${esc(ad.description)}</p><div class="ja-reactions" data-reactions-for="${esc(ad.id)}">${reactionButtons(ad)}</div><a class="ja-business" href="#/negocio/${encodeURIComponent(ad.business_id)}">Ver negocio →</a></div></article>`;}
   function renderFeed(){
@@ -125,14 +125,14 @@
     });
     player.querySelectorAll('.jr-play').forEach(button=>button.onclick=async()=>{
       const video=button.closest('.jr-item').querySelector('video');
-      if(video.paused){try{await video.play();button.textContent='Ⅱ';}catch{toast('No se pudo reproducir este video.');}}
+      if(video.paused){try{video.muted=muted;await video.play();button.textContent='Ⅱ';}catch{toast('No se pudo reproducir este video.');}}
       else{video.pause();button.textContent='▶';}
     });
   }
   function openReels(id,button){
-    if(player)return;autoOpen=false;origin=button;muted=true;
+    if(player)return;autoOpen=false;origin=button;muted=false;
     const dialog=document.createElement('dialog');dialog.className='jr-dialog';dialog.setAttribute('aria-label','Anuncios de negocios');
-    dialog.innerHTML=`<div class="jr-top"><strong>JALO <span>Reels</span></strong><div><button class="jr-sound" aria-label="Activar sonido">🔇</button><button class="jr-close" aria-label="Cerrar reels">×</button></div></div><div class="jr-track">${items.filter(valid).map(reel).join('')}</div>`;
+    dialog.innerHTML=`<div class="jr-top"><strong>JALO <span>Reels</span></strong><div><button class="jr-sound" aria-label="Silenciar">🔊</button><button class="jr-close" aria-label="Cerrar reels">×</button></div></div><div class="jr-track">${items.filter(valid).map(reel).join('')}</div>`;
     document.body.appendChild(dialog);player=dialog;dialog.showModal();
     history.pushState({...history.state,jaloAdsOverlay:true},'',location.href);
     const track=dialog.querySelector('.jr-track');
@@ -142,7 +142,7 @@
         if(entry.isIntersecting && entry.intersectionRatio>=.7){
           playingId=entry.target.dataset.reelId;startView(playingId);
           const next=entry.target.nextElementSibling?.querySelector('video');if(next && !navigator.connection?.saveData && !['slow-2g','2g'].includes(navigator.connection?.effectiveType))next.preload='metadata';
-          if(video){video.muted=muted;video.play().catch(()=>{const play=entry.target.querySelector('.jr-play');if(play)play.textContent='▶';});}
+          if(video){video.muted=muted;video.play().catch(()=>{const play=entry.target.querySelector('.jr-play');if(play){play.textContent='▶';play.setAttribute('aria-label','Toca para reproducir con sonido');}});}
           if(entry.target===track.lastElementChild)appendReels();
         }else {stopView(entry.target.dataset.reelId);if(video)video.pause();}
       }

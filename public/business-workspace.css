@@ -111,3 +111,23 @@ body.jalo-business-pro::before {
 
 /* JALO 2.1 · Inicio y agenda, sin alterar los flujos existentes. */
 .jb21-today{padding:clamp(16px,3vw,26px);margin-bottom:16px;border:1px solid #ffffff30;border-radius:20px;background:linear-gradient(125deg,#124d3b,#07352a);color:#fff;box-shadow:0 8px 24px #001b1130}.jb21-today small{color:#e4c988;font-size:11px;letter-spacing:.12em;font-weight:700}.jb21-today h2{font-size:clamp(20px,4vw,28px);margin:6px 0;color:#fff}.jb21-today p{color:#d3e7dc;font-size:13px;margin:0 0 16px}.jb21-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.jb21-counts a{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px 8px;background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;color:#fff;text-decoration:none}.jb21-counts strong{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}.jb21-counts span{font-size:11px;overflow-wrap:anywhere;color:#e0eee5}.jb-work-links a{min-height:76px;transition:background .15s ease}.jb-work-links strong{font-size:14px}.jb2-agenda-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.jb2-agenda-toolbar>div:first-child strong{font-size:18px}.jb2-agenda-toolbar>.jb-work-date{display:grid;grid-template-columns:44px 52px minmax(0,1fr) 44px;gap:5px;width:100%;min-width:0;align-items:center}.jb-work-date button{min-height:44px;padding:5px!important}.jb-work-date .jb2-date{width:100%;min-width:0;margin:0;box-sizing:border-box;padding:4px}.jb-work-date .jb2-date svg{display:none}.jalo-business-pro .jb2-date input{display:block;width:100%!important;min-width:0!important;max-width:100%!important;min-height:36px;font-size:16px!important;box-sizing:border-box}.jb2-week{max-width:none;gap:3px;padding:5px}.jb2-week button{min-width:0;min-height:62px}.jb2-filter button{min-height:44px;font-size:12px}.jb2-appt-title h3{font-size:15px}.jb2-appt-actions button{min-height:44px;font-size:12px}.jb2-appt-body{min-width:0}.jb2-appt-meta{flex-wrap:wrap}.jb2-status{font-size:10px}.jb2-appt-body>p{font-size:13px!important}@media(max-width:380px){.jb2-agenda-toolbar>.jb-work-date{grid-template-columns:44px minmax(0,1fr) 44px}.jb-work-date #jb-work-today{grid-column:1/-1;grid-row:2}.jb21-counts a{padding:10px 5px}.jb21-counts span{font-size:10px}}
+
+/* Correcciones puntuales JALO 2.1 */
+.jb2-overview-toolbar{background:#f8fbf8;border:1px solid #dce8e1;border-radius:12px;padding:8px 10px;flex-wrap:wrap}.jb2-overview-toolbar>span{color:#234b35!important;font-weight:700;font-size:14px;line-height:1.3}
+.jb2-overview-toolbar>label{flex:0 0 auto;min-width:0;margin:0}
+.jb21-month-picker{position:relative;display:flex;align-items:center;justify-content:center;min-width:106px;min-height:40px;padding:0 12px;border:1px solid #b8cec0;border-radius:10px;background:#fff;color:#234b35;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;box-sizing:border-box}
+.jb21-month-picker input#jb2-month{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;cursor:pointer;margin:0;padding:0!important}
+.jb21-month-picker:focus-within{outline:2px solid #087f5b;outline-offset:2px}
+.jb21-month-picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#modal:has(#cloudlogin){box-sizing:border-box;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px!important;background:#fff;color:#234b35;border-radius:22px}
+#modal .jalo-login-heading{text-align:center;margin:4px 0 20px}
+#modal .jalo-login-heading img{width:66px;height:66px;object-fit:contain}
+#modal .jalo-login-heading h2{color:#234b35;margin:8px 0;font-size:23px;line-height:1.2}
+#modal .jalo-login-heading p{color:#52695b;margin:0;font-size:14px}
+#modal #cloudlogin{display:grid;gap:10px;min-width:0}
+#modal #cloudlogin label{color:#234b35;font-size:14px;font-weight:700;margin:0}
+#modal #cloudlogin input{box-sizing:border-box;width:100%;min-width:0;min-height:46px;font-size:16px!important;color:#234b35;background:#fff;border:1px solid #b8cec0;border-radius:12px;margin:0}
+#modal #cloudlogin .wf-password-field{min-width:0}
+#modal #cloudlogin .text-link{white-space:normal;overflow-wrap:anywhere;line-height:1.4;min-height:40px;padding:8px;border:1px solid #dce7df;border-radius:10px;color:#235b40;background:#f5f9f6;margin:0;font-size:13px}
+#modal #cloudlogin .small{color:#52695b;font-size:12px;line-height:1.5;margin:0}
+#modal #jalo-login-error:not([hidden]){display:block;background:#fff1f0;color:#982626;border:1px solid #e9a9a4;border-radius:10px;padding:12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
