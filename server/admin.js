@@ -1,3 +1,4 @@
+import {retireAccount,releasePreviouslyDeleted} from './account-removal.js';
 import crypto from "node:crypto";
 import * as db from "./db.js";
 import { cleanBusiness, dateOnly } from "./core.js";
@@ -68,7 +69,7 @@ export async function adminAction(action, body, actor) {
     const [table, dateField] = collection;
 
     const rows = await db.request(
-      `/rest/v1/${table}?select=*&order=${dateField}.desc` +
+      `/rest/v1/${table}?select=*&${["profiles","businesses"].includes(table)?"deleted_at=is.null&":""}order=${dateField}.desc` +
       `&limit=51&offset=${(page - 1) * 50}`
     );
 
@@ -123,7 +124,9 @@ export async function adminAction(action, body, actor) {
     const deleted = body.state === "eliminar";
     const disabled = body.state !== "restaurar";
 
-    await db.patch("profiles", "id=eq." + profile.id, {
+    if (deleted) await retireAccount(profile.id,actor);
+    else if (profile.deleted_at) fail("La cuenta fue retirada definitivamente");
+    else await db.patch("profiles", "id=eq." + profile.id, {
       disabled,
       deleted_at: deleted
         ? new Date().toISOString()
@@ -223,6 +226,7 @@ export async function adminAction(action, body, actor) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Correo de acceso inválido");
     const businessId = "negocio-" + crypto.randomUUID();
 
+    await releasePreviouslyDeleted(email,actor);
     const created = await db.request("/auth/v1/admin/users", {
       method: "POST",
       body: {

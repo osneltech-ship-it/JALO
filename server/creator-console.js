@@ -1,3 +1,4 @@
+import {retireAccount,releasePreviouslyDeleted} from './account-removal.js';
 import * as db from './db.js';
 const tables={profiles:['name','first_name','last_name','phone','gender','colony','disabled'],businesses:['body','approved','manual_blocked','monthly_cents','penalty_cents'],appointments:[],business_reports:['status'],business_comments:['deleted'],business_ads:[],notifications:[],audit:[],invoices:[],business_charges:[],business_contract_lifecycle:[],offers:['title','description','discount','starts_on','ends_on','active']};
 export async function creatorConsole(action,body,a){
@@ -9,6 +10,7 @@ export async function creatorConsole(action,body,a){
   const email=String(body.email||'').trim().toLowerCase(),password=String(body.password||''),name=String(body.name||'').trim(),role=body.role;
   if(table!=='profiles'||!['cliente','negocio'].includes(role)||!name||name.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>200)throw new Error('Revisa nombre, correo, tipo y contraseña (mínimo 12 caracteres)');
   await db.insert('audit',{actor_id:a.id,action:'admin_account_create_requested',entity_id:role});
+  await releasePreviouslyDeleted(email,a);
   const result=await db.request('/auth/v1/admin/users',{method:'POST',body:{email,password,email_confirm:true,user_metadata:{name,phone:String(body.phone||'').slice(0,30)}}});
   const user=result.user||result;if(!user.id)throw new Error('No se recibió el usuario creado');
   try{await db.upsert('profiles',{id:user.id,name,phone:String(body.phone||'').slice(0,30),role,disabled:false});}
@@ -60,14 +62,13 @@ export async function creatorConsole(action,body,a){
   const q='id=eq.'+encodeURIComponent(id),old=await db.one(table,q);if(!old)throw new Error('Registro no encontrado');
   if(table==='profiles'){
    if(old.role==='creador'||id===a.id)throw new Error('Cuenta protegida');
-   await db.patch('profiles',q,{disabled:true,deleted_at:new Date().toISOString()});
-   await db.patch('businesses','owner_id=eq.'+encodeURIComponent(id),{approved:false,manual_blocked:true});
-  }else if(table==='businesses'){await db.patch(table,q,{approved:false,manual_blocked:true});}else await db.patch(table,q,{active:false,moderation_status:'removed'});
+   await retireAccount(id,a);
+  }else if(table==='businesses'){await db.patch(table,q,{approved:false,manual_blocked:true,deleted_at:new Date().toISOString()});}else await db.patch(table,q,{active:false,moderation_status:'removed'});
   await db.insert('audit',{actor_id:a.id,action:'moderacion:'+table,entity_id:id,details:{reason}});return {ok:true};
  }
  if(action==='creator-list'){
   const page=Number(body.page||0);if(!Number.isInteger(page)||page<0)throw new Error('Página inválida');
-  const rows=await db.request('/rest/v1/'+table+'?select=*&order='+key+'.asc&limit=51&offset='+page*50);
+  const rows=await db.request('/rest/v1/'+table+'?select=*&'+(['profiles','businesses'].includes(table)?'deleted_at=is.null&':'')+'order='+key+'.asc&limit=51&offset='+page*50);
   return {rows:rows.slice(0,50),hasMore:rows.length>50,page,editable:tables[table],key};
  }
  if(action==='creator-update'){

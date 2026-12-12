@@ -340,7 +340,7 @@ if (adminResult !== null) {
     }
     if (action === "bootstrap") {
       await db.rpc("jalo_billing");
-      const all = await db.list("businesses", "order=created_at.asc"),
+      const all = await db.list("businesses", "deleted_at=is.null&order=created_at.asc"),
         invoices = await db.list("invoices", "order=cutoff.desc");
       const handles = await db.list("jalo_usernames", "is_current=eq.true");
       for (const b of all) b.username = handles.find(h => h.business_id === b.id)?.username || null;
@@ -405,7 +405,7 @@ if (adminResult !== null) {
             : []
           : [];
       const sessions = isAdmin ? await db.list("sessions") : [];
-      const users = isAdmin ? await db.list("profiles") : [];
+      const users = isAdmin ? await db.list("profiles", "deleted_at=is.null") : [];
       const ownInvoices = isAdmin
         ? invoices
         : invoices.filter((i) => ids.includes(i.business_id));
