@@ -217,7 +217,8 @@ export async function adminAction(action, body, actor) {
       vatRate: null,
     });
 
-    const email = `negocio.${digits}@business.jalo.invalid`;
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Correo de acceso inválido");
     const businessId = "negocio-" + crypto.randomUUID();
 
     const created = await db.request("/auth/v1/admin/users", {
@@ -264,7 +265,7 @@ export async function adminAction(action, body, actor) {
     return {
       ok: true,
       businessId,
-      username: digits,
+      username: email,
     };
   }
 

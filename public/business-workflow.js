@@ -326,8 +326,7 @@ function wfPendingBusinessScreen() {
         </button>
 
         <div class="wf-pending-support">
-          <a href="tel:6421507130">Llamar a soporte</a>
-          <a href="mailto:osneltech@gmail.com">Enviar correo</a>
+          <p>Osnel Pérez · Creador de JALO</p><a href="https://wa.me/526421507130" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a>
         </div>
       </section>
     </main>
@@ -742,7 +741,7 @@ function confirmRejectBusiness(id) {
 
 function validateBusinessCharge(id) {
   modal(`
-    <h2>Validar dinero recibido</h2>
+    <h2>Validar dinero recibido</h2><button type="button" class="secondary" onclick="viewChargeReceipt('${id}')">Ver comprobante privado</button>
 
     <p class="subtitle">
       Confirma solamente después de revisar la
@@ -958,7 +957,7 @@ async function businessWorkspace(tab = "resumen", forcedId = null) {
   }
 
   if (tab === "chat") {
-    content = wfChatHTML(r.messages);
+    content = `<section class="wf-panel"><h2>Soporte JALO</h2><p>Osnel Pérez · Creador de JALO</p><a class="primary" href="https://wa.me/526421507130" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp</a></section>`;
   }
 
   if (tab === "agenda" || tab === "imagen") {
@@ -1004,7 +1003,7 @@ async function businessWorkspace(tab = "resumen", forcedId = null) {
     await loadBusinessReviews(businessId, "#wfreviews", true);
   }
 
-  if (tab === "chat") bindWorkflowChat(businessId);
+  // Soporte externo: no iniciar chat interno.
 }
 
 function wfMetric(title, value, description) {
@@ -1044,7 +1043,7 @@ function requestBusinessAd() {
 
 function reportBusinessCharge(id) {
   modal(`
-    <h2>Reportar pago</h2>
+    <h2>Reportar pago</h2><p>Nu México · CLABE 638180010182957638</p><label>Comprobante de transferencia (obligatorio para apertura)<input id="wfchargereceipt" type="file" accept="image/png,image/jpeg,image/webp"></label>
 
     <label>
       Método
@@ -1075,7 +1074,10 @@ function reportBusinessCharge(id) {
 
 function sendBusinessChargeReport(id) {
   wfRun(async () => {
+    const file=$('#wfchargereceipt')?.files[0];let receiptPath=null;
+    if(file){const dataURL=await readImage(file);const r=await cloudAPI('upload',{base64:dataURL.split(',')[1],charge:id});receiptPath=r.path;}
     await wf("charge-report", {
+      receiptPath,
       id,
       method: $("#wfchargemethod").value,
       reference: $("#wfchargeref").value,
@@ -1592,3 +1594,5 @@ setInterval(async () => {
   } catch {}
 }, 10000);
 
+
+async function viewChargeReceipt(id){try{const r=await wf("charge-receipt",{id});modal(`<h2>Comprobante de pago</h2><img style="max-width:100%" src="${esc(r.url)}" alt="Comprobante"><button onclick="validateBusinessCharge('${id}')">Volver a validar</button>`);}catch(e){cloudError(e);}}

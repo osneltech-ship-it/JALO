@@ -47,7 +47,7 @@
         <button class="jd-share" type="button" aria-label="Compartir negocio">${icon('share')}</button>
       </div>
       <p class="jd-description">${esc(b.description || '')}</p>
-      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}</div>
+      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}${/^52\d{10}$/.test(String(b.phone).replace(/\D/g,"")) ? ` <a href="https://wa.me/${String(b.phone).replace(/\D/g,"")}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}</div>
       <div class="jd-customer-rating" id="jd-top-rating"></div>
     </section>`;
     layout.outerHTML = `<section class="jd-services"><div class="jd-section-title"><h2>Elige tus servicios</h2><span>Pago en el local</span></div>

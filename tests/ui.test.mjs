@@ -92,8 +92,8 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
   vm.runInContext("data.role='cliente';data.me={id:'guest',guest:true};location.hash='#/negocio/fixture-only';route();",ctx);
   assert.match(el("#modal").innerHTML,/Inicia sesión/);
   vm.runInContext("data.me={id:'u1',guest:false,email:'client@example.com'};data.receipts=[];data.offers=[];data.reports=[];for(const hash of ['/ofertas','/comprobantes','/denuncias','/perfil','/fidelidad','/soporte']){location.hash='#'+hash;route();};",ctx);
-  assert.match(el("#app").innerHTML,/tel:6421507130/);
-  assert.match(el("#app").innerHTML,/mailto:osneltech@gmail.com/);
+  assert.match(el("#app").innerHTML,/wa\.me\/526421507130/);
+  assert.doesNotMatch(el("#app").innerHTML,/mailto:osneltech@gmail.com/);
   vm.runInContext("window.JALO_PREVIEW=true;previewRole('cliente');previewRole('negocio');previewRole('creador');",ctx);
   await assert.rejects(vm.runInContext("cloudAPI('book',{})",ctx),/provisional/);
 

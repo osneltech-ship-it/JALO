@@ -913,7 +913,8 @@ if (a?.role === "cliente") {
     }
     if (action === "upload") {
       required(a);
-      const bucket = body.invoice ? "jalo-receipts" : "jalo-assets";
+      const bucket = body.invoice || body.charge ? "jalo-receipts" : "jalo-assets";
+      if(body.charge){const c=await db.one("business_charges","id=eq."+eq(body.charge));if(!c)throw new Error("Cargo no encontrado");await businessAccess(a,c.business_id);}
       if (body.invoice) {
         const i = await db.one("invoices", "id=eq." + eq(body.invoice));
         if (!i) throw new Error("Estado de cuenta no encontrado");

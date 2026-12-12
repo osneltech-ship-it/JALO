@@ -131,3 +131,6 @@ body.jalo-business-pro::before {
 #modal #cloudlogin .text-link{white-space:normal;overflow-wrap:anywhere;line-height:1.4;min-height:40px;padding:8px;border:1px solid #dce7df;border-radius:10px;color:#235b40;background:#f5f9f6;margin:0;font-size:13px}
 #modal #cloudlogin .small{color:#52695b;font-size:12px;line-height:1.5;margin:0}
 #modal #jalo-login-error:not([hidden]){display:block;background:#fff1f0;color:#982626;border:1px solid #e9a9a4;border-radius:10px;padding:12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+
+/* Directorio privado de clientes */
+.jb-client-directory{min-width:0}.jb-client-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #dce7df}.jb-client-row>div{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}.jb-client-row small{color:#52695b}.jb-client-wa{flex-shrink:0;background:#087f5b;color:#fff!important;border-radius:12px;padding:10px 12px;text-decoration:none;font-weight:600;font-size:13px}.jb-client-wa:focus-visible{outline:2px solid #b68b2c;outline-offset:3px}

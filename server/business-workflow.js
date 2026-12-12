@@ -867,6 +867,11 @@ if (!existingBusiness) {
     return { ok: true };
   }
 
+  if(action==='biz-charge-receipt'){
+    admin(a);const c=await db.one('business_charges','id=eq.'+enc(body.id));if(!c?.receipt_path)fail('No hay comprobante');
+    const signed=await db.request('/storage/v1/object/sign/jalo-receipts/'+c.receipt_path.split('/').map(enc).join('/'),{method:'POST',body:{expiresIn:300}});
+    return {url:new URL('/storage/v1'+signed.signedURL,process.env.SUPABASE_URL).href};
+  }
   if (action === "biz-charge-report") {
     const charge = await db.one(
       "business_charges",
@@ -884,6 +889,11 @@ if (!existingBusiness) {
       fail("Reporte no válido");
     }
 
+    if(charge.kind==='apertura'){
+      if(body.method!=='transferencia'||!String(body.receiptPath||'').startsWith(a.id+'/'))fail('Adjunta el comprobante de transferencia');
+      const objects=await db.request('/storage/v1/object/info/jalo-receipts/'+body.receiptPath.split('/').map(enc).join('/'));
+      if(!objects)fail('Comprobante no encontrado');
+    }
     await db.patch(
       "business_charges",
       "id=eq." + charge.id + "&status=neq.pagado",
@@ -891,6 +901,7 @@ if (!existingBusiness) {
         status: "reportado",
         payment_method: body.method,
         payment_reference: text(body.reference, 250),
+        ...(charge.kind==='apertura'?{receipt_path:body.receiptPath}:{})
       },
     );
 
@@ -916,6 +927,7 @@ if (!existingBusiness) {
     if (!charge) fail("Cargo no encontrado");
 
     const method = text(body.method, 30);
+    if(charge.kind==='apertura'&&(method!=='transferencia'||charge.status!=='reportado'||!charge.receipt_path))fail('Primero revisa el comprobante de apertura');
 
     if (!["transferencia", "efectivo"].includes(method)) {
       fail("Indica el método recibido");

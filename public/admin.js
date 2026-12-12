@@ -282,6 +282,7 @@ function adminCreateBusinessForm() {
         <input name="name" required maxlength="80">
       </label>
 
+      <label>Correo de acceso<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
       <label>Teléfono / usuario
         <input
           name="phone"
@@ -355,6 +356,7 @@ function adminCreateBusinessForm() {
       const result = await adminCall("create-business", {
         name: fields.get("name"),
         phone: fields.get("phone"),
+        email: fields.get("email"),
         address: fields.get("address"),
         category: fields.get("category"),
         services,

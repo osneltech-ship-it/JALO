@@ -1,5 +1,5 @@
 import * as db from './db.js';
-const tables={profiles:['name','first_name','last_name','phone','gender','colony','disabled'],businesses:['body','owner_id','approved','manual_blocked','monthly_cents','penalty_cents'],appointments:[],business_reports:['status'],business_comments:['deleted'],business_ads:['active','title','description'],notifications:[],audit:[],invoices:[],business_charges:[],business_contract_lifecycle:[],offers:['title','description','discount','starts_on','ends_on','active']};
+const tables={profiles:['name','first_name','last_name','phone','gender','colony','disabled'],businesses:['body','owner_id','approved','manual_blocked','monthly_cents','penalty_cents'],appointments:[],business_reports:['status'],business_comments:['deleted'],business_ads:[],notifications:[],audit:[],invoices:[],business_charges:[],business_contract_lifecycle:[],offers:['title','description','discount','starts_on','ends_on','active']};
 export async function creatorConsole(action,body,a){
  if(!action.startsWith('creator-'))return null;
  if(!a||a.disabled||a.role!=='creador'){const e=new Error('Solo administración puede acceder');e.status=403;throw e;}
@@ -17,6 +17,45 @@ export async function creatorConsole(action,body,a){
   return {ok:true,id:user.id};
  }
 
+ if(action==='creator-link-owner'){
+  if(table!=='businesses')throw new Error('Negocio inválido');
+  const id=String(body.id||''), owner=String(body.owner||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner))throw new Error('ID de cuenta inválido');
+  const q='id=eq.'+encodeURIComponent(id), b=await db.one('businesses',q);
+  const p=await db.one('profiles','id=eq.'+encodeURIComponent(owner));
+  if(!b||!p||p.role!=='negocio'||p.disabled||p.deleted_at)throw new Error('Negocio o cuenta no disponible');
+  const auth=await db.request('/auth/v1/admin/users/'+owner);
+  if(!(auth.user||auth).email)throw new Error('La cuenta necesita correo de acceso');
+  if(b.owner_id===owner)return {ok:true};
+  if(b.owner_id&&b.owner_id!==a.id)throw new Error('El negocio ya tiene titular; revisa su cuenta antes de transferirlo');
+  await db.insert('audit',{actor_id:a.id,action:'owner_link_requested',entity_id:id});
+  const changed=await db.patch('businesses',q+'&owner_id='+ (b.owner_id?'eq.'+encodeURIComponent(b.owner_id):'is.null'),{owner_id:owner});
+  if(changed.length!==1)throw new Error('El titular cambió; vuelve a consultar');
+  await db.insert('audit',{actor_id:a.id,action:'owner_link_completed',entity_id:id});
+  return {ok:true};
+ }
+ if(action==='creator-ad-preview'){
+  if(table!=='business_ads')throw new Error('Anuncio inválido');
+  const r=await db.one(table,'id=eq.'+encodeURIComponent(String(body.id)));if(!r?.media_path)throw new Error('Archivo no encontrado');
+  return {url:process.env.SUPABASE_URL.replace(/\/$/,'')+'/storage/v1/object/public/jalo-ads/'+r.media_path.split('/').map(encodeURIComponent).join('/')};
+ }
+ if(action==='creator-ad-review'){
+  if(table!=='business_ads'||typeof body.approve!=='boolean')throw new Error('Revisión inválida');
+  const q='id=eq.'+encodeURIComponent(String(body.id)),old=await db.one(table,q);if(old?.moderation_status!=='pending')throw new Error('No está pendiente');
+  await db.rpc('jalo_admin_ad_review',{p_actor:a.id,p_ad:old.id,p_approve:body.approve});
+  await db.insert('audit',{actor_id:a.id,action:'ad_review',entity_id:old.id,details:{approved:body.approve}});return {ok:true};
+ }
+ if(action==='creator-moderate'){
+  const id=String(body.id||''), reason=String(body.reason||'').trim().slice(0,250);
+  if(!id||!reason||!['profiles','business_ads'].includes(table))throw new Error('Indica un motivo');
+  const q='id=eq.'+encodeURIComponent(id),old=await db.one(table,q);if(!old)throw new Error('Registro no encontrado');
+  if(table==='profiles'){
+   if(old.role==='creador'||id===a.id)throw new Error('Cuenta protegida');
+   await db.patch('profiles',q,{disabled:true,deleted_at:new Date().toISOString()});
+   await db.patch('businesses','owner_id=eq.'+encodeURIComponent(id),{approved:false,manual_blocked:true});
+  }else await db.patch(table,q,{active:false,moderation_status:'removed'});
+  await db.insert('audit',{actor_id:a.id,action:'moderacion:'+table,entity_id:id,details:{reason}});return {ok:true};
+ }
  if(action==='creator-list'){
   const page=Number(body.page||0);if(!Number.isInteger(page)||page<0)throw new Error('Página inválida');
   const rows=await db.request('/rest/v1/'+table+'?select=*&order='+key+'.asc&limit=51&offset='+page*50);

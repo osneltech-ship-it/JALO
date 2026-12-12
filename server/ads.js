@@ -6,8 +6,15 @@ const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.
 const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 const url=path=>process.env.SUPABASE_URL.replace(/\/$/,'')+'/storage/v1/object/public/jalo-ads/'+path.split('/').map(enc).join('/');
 export async function adsWorkflow(action,body,a){
-  if(!['biz-ads-feed','biz-ads-campaigns','biz-ad-upload','biz-ad-publish','biz-ad-react','biz-ad-view'].includes(action))return null;
+  if(!['biz-ads-feed','biz-ads-campaigns','biz-ad-upload','biz-ad-publish','biz-ad-react','biz-ad-view','biz-ad-admin-create'].includes(action))return null;
   if(!a || a.disabled){const e=new Error('Inicia sesión para continuar');e.status=401;throw e;}
+  if(action==='biz-ad-admin-create'){
+    if(a.role!=='creador')throw Object.assign(new Error('Solo administración'),{status:403});
+    const blocks=Number(body.blocks);
+    if(!Number.isInteger(blocks)||blocks<1||blocks>30||body.paymentConfirmed!==true)throw new Error('Confirma el pago y selecciona de 1 a 30 bloques');
+    const id=await db.rpc('jalo_admin_ad_create',{p_actor:a.id,p_business:text(body.business,140),p_blocks:blocks});
+    return {ok:true,id};
+  }
   if(action==='biz-ads-feed'){
     const page=Math.max(1,Math.min(10000,Math.trunc(Number(body.page)||1)));
     const rows=await db.rpc('jalo_ad_feed',{p_page:page});
@@ -42,7 +49,8 @@ export async function adsWorkflow(action,body,a){
   }
   const discount=Number(body.discount || 0);
   if(!Number.isInteger(discount)||discount<0||discount>100)throw new Error('Descuento inválido');
-  const id=await db.rpc('jalo_ad_save',{p_actor:a.id,p_promotion:body.promotion,p_title:text(body.title,100),p_description:text(body.description,1500),p_discount:discount,p_path:text(body.path,300),p_active:body.active!==false});
+  const id=await db.rpc('jalo_ad_save',{p_actor:a.id,p_promotion:body.promotion,p_title:text(body.title,100),p_description:text(body.description,1500),p_discount:discount,p_path:text(body.path,300),p_active:false});
   await db.rpc('jalo_ad_thumbnail',{p_actor:a.id,p_ad:id,p_path:body.thumbnailPath || null});
+
   return {ok:true,id};
 }

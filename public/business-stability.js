@@ -5,7 +5,7 @@
  function footer(){
   if(data.role!=='negocio')return;
   const host=document.getElementById('jbp-payments');if(!host||host.querySelector('#jalo-contract-footer'))return;
-  host.insertAdjacentHTML('beforeend',`<details id="jalo-contract-footer" class="jalo-contract-footer"><summary>Administrar contrato</summary><p>Para cancelar se liquida el saldo emitido y el ciclo en curso, incluida la mensualidad completa, comisiones y publicidad. Al validar el pago el negocio deja de aparecer y se suspende por 60 días. Después se da de baja; administración conserva el historial.</p><div id="jalo-contract-state"></div><button type="button" id="jalo-contract-cancel">Solicitar cancelación</button></details>`);
+  (host.querySelector('#jb21-payment-visibility')||host).insertAdjacentHTML(host.querySelector('#jb21-payment-visibility')?'beforebegin':'beforeend',`<details id="jalo-contract-footer" class="jalo-contract-footer"><summary>Administrar contrato</summary><p>Para cancelar se liquida el saldo emitido y el ciclo en curso, incluida la mensualidad completa, comisiones y publicidad. Al validar el pago el negocio deja de aparecer y se suspende por 60 días. Después se da de baja; administración conserva el historial.</p><div id="jalo-contract-state"></div><button type="button" id="jalo-contract-cancel">Solicitar cancelación</button></details>`);
   document.getElementById('jalo-contract-cancel').onclick=confirmCancel;
   document.getElementById('jalo-contract-footer').addEventListener('toggle',e=>{if(e.target.open)status();});
  }

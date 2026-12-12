@@ -6,7 +6,7 @@ const isGuest=()=>!data.me||data.me.guest===true;
 const isPreview=()=>window.JALO_PREVIEW===true;
 function needAccount(){modal(`<div class="access-state">${icon('user')}<h2>Tu próximo lugar te espera</h2><p>Inicia sesión para conocer el negocio completo, reservar y disfrutar de tus beneficios.</p><button class="primary full" onclick="cloudLogin()">Iniciar sesión</button><button class="secondary full" onclick="cloudSignup('cliente')">Crear cuenta</button></div>`);}
 const customerNav=[['','home','Explorar'],['ofertas','spark','Ofertas'],['citas','calendar','Mis citas'],['fidelidad','gift','Fidelidad'],['perfil','user','Mi cuenta']];
-function supportHTML(){return `<div class="support-links"><a href="tel:6421507130">${icon('phone')}642 150 7130</a><a href="mailto:osneltech@gmail.com">${icon('bell')}osneltech@gmail.com</a></div>`;}
+function supportHTML(){return `<div class="support-links"><p>Osnel Pérez · Creador de JALO</p><a class="primary" href="https://wa.me/526421507130" target="_blank" rel="noopener noreferrer">${icon('phone')} Contactar por WhatsApp</a></div>`;}
 shell=function(body,active=''){
  if(data.role!=='cliente')return clientBaseShell(body,active);
  const menu=[...customerNav,['comprobantes','bag','Comprobantes'],['denuncias','settings','Denuncias'],['soporte','phone','Soporte']];

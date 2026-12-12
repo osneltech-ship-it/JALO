@@ -3,7 +3,7 @@
   'use strict';
   const previousWorkspace=businessWorkspace, previousRoute=route;
   let items=[],counts=[],page=1,hasMore=false,loading=false,offset=0,portalBusy=false;
-  let player=null,observer=null,origin=null,muted=true,playingId=null,autoOpen=false;
+  let player=null,observer=null,origin=null,muted=false,playingId=null,autoOpen=false;
   const viewTimers=new Map(),seen=new Set(),reactionBusy=new Set();
   function stopView(id){clearTimeout(viewTimers.get(id));viewTimers.delete(id);}
   function startView(id){if(seen.has(id)||viewTimers.has(id)||document.hidden)return;viewTimers.set(id,setTimeout(async()=>{viewTimers.delete(id);if(!player||playingId!==id||document.hidden)return;const el=[...player.querySelectorAll('.jr-item')].find(x=>x.dataset.reelId===id),track=player.querySelector('.jr-track');if(!el||!track)return;const r=el.getBoundingClientRect(),t=track.getBoundingClientRect();if(Math.max(0,Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top))/r.height<.7)return;try{await wf('ad-view',{id});seen.add(id);}catch{}},3000));}
@@ -236,7 +236,7 @@
   }
   function editAd(p,business){
     editing=true;const ad=p.ad;
-    modal(`<form id="ja-editor"><h2>${ad?'Editar publicación':'Publicar oferta o reel'}</h2><p class="ja-muted">${esc(find(business)?.name || 'Tu negocio')} · promoción pagada</p><label>Título<input name="title" required minlength="3" maxlength="100" value="${esc(ad?.title || '')}"></label><label>Descripción<textarea name="description" maxlength="1500" rows="3">${esc(ad?.description || '')}</textarea></label><label>Descuento · opcional<input name="discount" type="number" min="0" max="100" step="1" value="${Number(ad?.discount || 0)}"></label><label>Foto o video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" ${ad?'':'required'}></label>${ad?'<small class="ja-muted">Deja el archivo vacío para conservar el actual.</small>':''}<label class="ja-checkbox"><input name="active" type="checkbox" ${ad?.active===false?'':'checked'}>Publicación visible</label><p id="ja-upload-status" role="status"></p><button type="submit" class="primary full">Guardar publicación</button></form>`);
+    modal(`<form id="ja-editor"><h2>${ad?'Editar publicación':'Publicar oferta o reel'}</h2><p class="ja-muted">${esc(find(business)?.name || 'Tu negocio')} · promoción pagada</p><label>Título<input name="title" required minlength="3" maxlength="100" value="${esc(ad?.title || '')}"></label><label>Descripción<textarea name="description" maxlength="1500" rows="3">${esc(ad?.description || '')}</textarea></label><label>Descuento · opcional<input name="discount" type="number" min="0" max="100" step="1" value="${Number(ad?.discount || 0)}"></label><label>Foto o video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" ${ad?'':'required'}></label>${ad?'<small class="ja-muted">Deja el archivo vacío para conservar el actual.</small>':''}<label class="ja-checkbox"><input name="active" type="checkbox" ${ad?.active===false?'':'checked'}>Solicitar publicación (revisión hasta 24 horas)</label><p id="ja-upload-status" role="status"></p><button type="submit" class="primary full">Guardar publicación</button></form>`);
     const form=document.querySelector('#ja-editor'),uploadAbort=new AbortController();let previewURL=null;
     form.elements.media.closest('label').insertAdjacentHTML('afterend','<div class="ja-editor-preview" id="ja-preview"></div>');
     const preview=form.querySelector('#ja-preview');
@@ -268,13 +268,14 @@
         if(uploadAbort.signal.aborted || !form.isConnected)throw new Error('Publicación cancelada');
         status.textContent='Guardando publicación…';
         await wf('ad-publish',{promotion:p.id,title:form.elements.title.value.trim(),description:form.elements.description.value.trim(),discount:Number(form.elements.discount.value || 0),path,thumbnailPath,active:form.elements.active.checked});
-        closeModal();editing=false;await renderCampaigns(business);toast('Publicación guardada.');
+        closeModal();editing=false;await renderCampaigns(business);toast('Anuncio enviado a revisión (hasta 24 horas).');
       }catch(error){if(!uploadAbort.signal.aborted){cloudError(error);status.textContent='No se guardó la publicación. Puedes volver a intentarlo.';button.disabled=false;}}
     };
   }
   window.jaloAdminAdEditor=async function(){
     if(data.role!=='creador')return;
-    modal(`<h2>Publicar en nombre de un negocio</h2><label>Negocio<select id="ja-admin-business">${data.businesses.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></label><button type="button" class="primary full" id="ja-admin-load">Consultar campañas</button><div id="ja-campaigns" aria-live="polite"></div>`);
+    modal(`<h2>Publicar en nombre de un negocio</h2><label>Negocio<select id="ja-admin-business">${data.businesses.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></label><button type="button" class="primary full" id="ja-admin-load">Consultar campañas</button><div id="ja-campaigns" aria-live="polite"></div><hr><label>Bloques pagados (2 días por bloque)<input id="ja-admin-blocks" type="number" min="1" max="30" value="1"></label><p>$93 MXN por bloque según tarifa existente.</p><button id="ja-admin-create" type="button" class="primary full">Registrar campaña pagada y subir anuncio</button>`);
+    document.getElementById('ja-admin-create').onclick=async e=>{const button=e.currentTarget,business=document.getElementById('ja-admin-business').value,blocks=Number(document.getElementById('ja-admin-blocks').value);if(!business||!Number.isInteger(blocks)||blocks<1||blocks>30)return toast('Selecciona negocio y bloques válidos');if(!confirm(`¿Confirmas haber recibido $${blocks*93} MXN por ${blocks*2} días?`))return;button.disabled=true;try{const r=await wf('ad-admin-create',{business,blocks,paymentConfirmed:true});editAd({id:r.id,blocks},business);}catch(error){cloudError(error);button.disabled=false;}};
     document.getElementById('ja-admin-load').onclick=()=>{const id=document.getElementById('ja-admin-business').value;if(id)renderCampaigns(id);};
   };
   if(typeof customerOfferEditor==='function')customerOfferEditor=function(id){location.hash='#/negocio-panel/publicidad';businessWorkspace('publicidad',id).catch(cloudError);};
