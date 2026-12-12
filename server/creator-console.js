@@ -1,5 +1,5 @@
 import * as db from './db.js';
-const tables={profiles:['name','first_name','last_name','phone','gender','colony','disabled'],businesses:['body','owner_id','approved','manual_blocked','monthly_cents','penalty_cents'],appointments:[],business_reports:['status'],business_comments:['deleted'],business_ads:[],notifications:[],audit:[],invoices:[],business_charges:[],business_contract_lifecycle:[],offers:['title','description','discount','starts_on','ends_on','active']};
+const tables={profiles:['name','first_name','last_name','phone','gender','colony','disabled'],businesses:['body','approved','manual_blocked','monthly_cents','penalty_cents'],appointments:[],business_reports:['status'],business_comments:['deleted'],business_ads:[],notifications:[],audit:[],invoices:[],business_charges:[],business_contract_lifecycle:[],offers:['title','description','discount','starts_on','ends_on','active']};
 export async function creatorConsole(action,body,a){
  if(!action.startsWith('creator-'))return null;
  if(!a||a.disabled||a.role!=='creador'){const e=new Error('Solo administración puede acceder');e.status=403;throw e;}
@@ -17,19 +17,28 @@ export async function creatorConsole(action,body,a){
   return {ok:true,id:user.id};
  }
 
- if(action==='creator-link-owner'){
+ if(action==='creator-owner-lookup'||action==='creator-link-owner'){
   if(table!=='businesses')throw new Error('Negocio inválido');
-  const id=String(body.id||''), owner=String(body.owner||'');
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner))throw new Error('ID de cuenta inválido');
+  const id=String(body.id||''), email=String(body.email||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Correo inválido');
   const q='id=eq.'+encodeURIComponent(id), b=await db.one('businesses',q);
-  const p=await db.one('profiles','id=eq.'+encodeURIComponent(owner));
-  if(!b||!p||p.role!=='negocio'||p.disabled||p.deleted_at)throw new Error('Negocio o cuenta no disponible');
-  const auth=await db.request('/auth/v1/admin/users/'+owner);
-  if(!(auth.user||auth).email)throw new Error('La cuenta necesita correo de acceso');
+  if(!b)throw new Error('Negocio no encontrado');
+  let user=null;
+  for(let page=1;page<=200;page++){
+   const result=await db.request('/auth/v1/admin/users?page='+page+'&per_page=100');
+   const users=result.users||[];user=users.find(u=>String(u.email||'').toLowerCase()===email);
+   if(user||users.length<100)break;
+  }
+  if(!user)throw new Error('No se encontró una cuenta con ese correo');
+  const owner=user.id,p=await db.one('profiles','id=eq.'+encodeURIComponent(owner));
+  if(!p||p.role!=='negocio'||p.disabled||p.deleted_at)throw new Error('La cuenta debe ser de tipo Negocio y estar activa');
+  if(action==='creator-owner-lookup')return {owner,name:p.name,email,currentOwner:b.owner_id||null,alreadyLinked:b.owner_id===owner};
+  if(body.owner!==owner||body.expectedOwner!==(b.owner_id||null))throw new Error('La cuenta o el titular cambió. Consulta nuevamente');
   if(b.owner_id===owner)return {ok:true};
-  if(b.owner_id&&b.owner_id!==a.id)throw new Error('El negocio ya tiene titular; revisa su cuenta antes de transferirlo');
-  await db.insert('audit',{actor_id:a.id,action:'owner_link_requested',entity_id:id});
-  const changed=await db.patch('businesses',q+'&owner_id='+ (b.owner_id?'eq.'+encodeURIComponent(b.owner_id):'is.null'),{owner_id:owner});
+  const reason=String(body.reason||'').trim().slice(0,250);
+  if(b.owner_id&&(!reason||body.replace!==true))throw new Error('Confirma la sustitución e indica el motivo');
+  await db.insert('audit',{actor_id:a.id,action:'owner_link_requested',entity_id:id,details:{previous:b.owner_id,next:owner,reason}});
+  const changed=await db.patch('businesses',q+'&owner_id='+(b.owner_id?'eq.'+encodeURIComponent(b.owner_id):'is.null'),{owner_id:owner});
   if(changed.length!==1)throw new Error('El titular cambió; vuelve a consultar');
   await db.insert('audit',{actor_id:a.id,action:'owner_link_completed',entity_id:id});
   return {ok:true};

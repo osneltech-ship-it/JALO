@@ -1,1 +1,1 @@
-window.JALO_BUILD_VERSION="cce7cda61735ada05eae";
+window.JALO_BUILD_VERSION="d79cd36cf880fc6882d9";
