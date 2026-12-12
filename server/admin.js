@@ -176,6 +176,7 @@ export async function adminAction(action, body, actor) {
   }
 
   if (action === "admin-create-business") {
+    if (body.paid !== true) fail("Confirma que recibiste el pago de apertura");
     const digits = String(body.phone || "").replace(/\D/g, "");
     const password = String(body.password || "");
 
@@ -202,11 +203,12 @@ export async function adminAction(action, body, actor) {
       bg: "#123c2b",
       fg: "#ffffff",
       address: body.address,
+      city: body.city, state: body.state,
       description: body.name,
       phone: "52" + digits,
-      staff: ["Profesional"],
+      staff: Array.isArray(body.staff) ? body.staff : ["Profesional"],
       services,
-      hours: {
+      hours: body.hours || {
         days: [1, 2, 3, 4, 5, 6],
         open: "09:00",
         close: "19:00",

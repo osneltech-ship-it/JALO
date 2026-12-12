@@ -56,13 +56,13 @@ export async function creatorConsole(action,body,a){
  }
  if(action==='creator-moderate'){
   const id=String(body.id||''), reason=String(body.reason||'').trim().slice(0,250);
-  if(!id||!reason||!['profiles','business_ads'].includes(table))throw new Error('Indica un motivo');
+  if(!id||!reason||!['profiles','business_ads','businesses'].includes(table))throw new Error('Indica un motivo');
   const q='id=eq.'+encodeURIComponent(id),old=await db.one(table,q);if(!old)throw new Error('Registro no encontrado');
   if(table==='profiles'){
    if(old.role==='creador'||id===a.id)throw new Error('Cuenta protegida');
    await db.patch('profiles',q,{disabled:true,deleted_at:new Date().toISOString()});
    await db.patch('businesses','owner_id=eq.'+encodeURIComponent(id),{approved:false,manual_blocked:true});
-  }else await db.patch(table,q,{active:false,moderation_status:'removed'});
+  }else if(table==='businesses'){await db.patch(table,q,{approved:false,manual_blocked:true});}else await db.patch(table,q,{active:false,moderation_status:'removed'});
   await db.insert('audit',{actor_id:a.id,action:'moderacion:'+table,entity_id:id,details:{reason}});return {ok:true};
  }
  if(action==='creator-list'){

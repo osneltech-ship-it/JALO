@@ -277,6 +277,7 @@ function adminCreateBusinessForm() {
     <span class="eyebrow">ALTA DIRECTA · ADMINISTRACIÓN</span>
     <h2>Crear negocio y cuenta</h2>
 
+    <p class="small">Alta directa: confirma que recibiste la transferencia de apertura. El negocio quedará activo inmediatamente.</p>
     <form id="ja-create-business">
       <label>Nombre del negocio
         <input name="name" required maxlength="80">
@@ -298,6 +299,10 @@ function adminCreateBusinessForm() {
         <input name="address" required maxlength="180">
       </label>
 
+      <div class="form-row"><label>Ciudad<input name="city" required value="Navojoa" maxlength="80"></label><label>Estado<input name="state" required value="Sonora" maxlength="80"></label></div>
+      <label>Profesionales (separados por coma)<input name="staff" required value="Profesional"></label>
+      <div class="form-row"><label>Abre<input name="open" type="time" required value="09:00"></label><label>Cierra<input name="close" type="time" required value="19:00"></label></div>
+      <label>Días de atención<select name="days"><option value="1,2,3,4,5,6">Lunes a sábado</option><option value="1,2,3,4,5">Lunes a viernes</option><option value="0,1,2,3,4,5,6">Todos los días</option></select></label>
       <label>Categoría
         <select name="category">
           <option>Barberías</option>
@@ -323,8 +328,10 @@ function adminCreateBusinessForm() {
         La cuenta no requiere código de activación.
       </p>
 
+      <label class="inline-check"><input type="checkbox" name="paid" required> Confirmo que recibí el pago de apertura por transferencia.</label>
+      <p id="ja-create-error" role="alert"></p>
       <button class="primary full" type="submit">
-        Crear negocio
+        Crear negocio y activar
       </button>
     </form>
   `);
@@ -354,11 +361,15 @@ function adminCreateBusinessForm() {
         });
 
       const result = await adminCall("create-business", {
+        paid: fields.get("paid") === "on",
         name: fields.get("name"),
         phone: fields.get("phone"),
         email: fields.get("email"),
         address: fields.get("address"),
         category: fields.get("category"),
+        city: fields.get("city"), state: fields.get("state"),
+        staff: String(fields.get("staff")).split(",").map(x=>x.trim()),
+        hours: {open:fields.get("open"),close:fields.get("close"),days:String(fields.get("days")).split(",").map(Number)},
         services,
         password: document.getElementById("ja-password").value,
         repeat: document.getElementById("ja-repeat").value,
@@ -366,7 +377,8 @@ function adminCreateBusinessForm() {
 
       closeModal();
       await refreshCloud(false);
-      await adminControl("negocios");
+      if (location.hash !== "#/admin/negocios") history.replaceState(null, "", "#/admin/negocios");
+      admin("negocios");
 
       modal(`
         <h2>Negocio creado</h2>
@@ -376,12 +388,11 @@ function adminCreateBusinessForm() {
           Deberá cambiarla al ingresar.
         </p>
         <p>
-          La apertura quedó pendiente de pago y el negocio todavía
-          no se publica.
+          La apertura quedó registrada como pagada y el negocio está activo.
         </p>
       `);
     } catch (error) {
-      cloudError(error);
+      document.getElementById("ja-create-error").textContent = error.message || "No se pudo crear el negocio";
       button.disabled = false;
     }
   };
