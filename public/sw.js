@@ -1,4 +1,4 @@
-// JALO build a0f4f0651a8ad8fc8f2d
+// JALO build 0a2869883b90d731d79e
 const CACHE='jalo-auto-v3';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('jalo-') && key!==CACHE)await caches.delete(key);await self.clients.claim();})()));

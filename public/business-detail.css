@@ -59,3 +59,6 @@
 .jd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:760px){.jd-profile,.jd-services,.jd-comments,.jd-loyalty{max-width:900px;margin-inline:auto}.jd-photo-track{aspect-ratio:16/8}.jd-service-list{grid-template-columns:1fr 1fr}.jd-services,.jd-comments{padding:18px}.jd-customer-rating{gap:16px}.jd-name h1{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.jd-stars label>span[aria-hidden]{transition:none}}
+
+.jd-photo-track img{object-fit:contain;background:#173b2e}
+.jd-service-list details>summary{color:#214c34;font-weight:600;padding:13px;cursor:pointer}

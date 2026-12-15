@@ -27,15 +27,7 @@
     const query=valid ? `${Number(b.lat)},${Number(b.lng)}` : `${b.address || b.name}, Navojoa, Sonora, México`;
     return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
   }
-  function showDetail(id) {
-    const b = find(id);
-    if (!b || isBlocked(b) || isGuest()) return;
-    const banner = document.querySelector('.detail-banner');
-    const layout = document.querySelector('.detail-layout');
-    if (!banner || !layout) return;
-    const photos = [...new Set([b.banner,...(b.gallery || [])].filter(Boolean))];
-    selected.set(id,new Set());
-    banner.outerHTML = `<section class="jd-profile">
+  window.jaloPublicProfileMarkup = function(b){const id=b.id,photos=[...new Set([b.banner,...(b.gallery || [])].filter(Boolean))];return `<section class="jd-profile">
       <div class="jd-gallery" aria-label="Fotos de ${esc(b.name)}">
         <div class="jd-photo-track">${photos.length ? photos.map((url,i) => `<img src="${esc(url)}" alt="${esc(b.name)} · fotografía ${i+1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('') : '<div class="jd-photo-placeholder">JALO</div>'}</div>
         ${photos.length>1 ? '<button type="button" class="jd-photo-prev" aria-label="Foto anterior">‹</button><button type="button" class="jd-photo-next" aria-label="Foto siguiente">›</button>' : ''}
@@ -49,7 +41,16 @@
       <p class="jd-description">${esc(b.description || '')}</p>
       <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}${/^52\d{10}$/.test(String(b.phone).replace(/\D/g,"")) ? ` <a href="https://wa.me/${String(b.phone).replace(/\D/g,"")}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}</div>
       <div class="jd-customer-rating" id="jd-top-rating"></div>
-    </section>`;
+    </section>`;};
+  function showDetail(id) {
+    const b = find(id);
+    if (!b || isBlocked(b) || isGuest()) return;
+    const banner = document.querySelector('.detail-banner');
+    const layout = document.querySelector('.detail-layout');
+    if (!banner || !layout) return;
+    const photos = [...new Set([b.banner,...(b.gallery || [])].filter(Boolean))];
+    selected.set(id,new Set());
+    banner.outerHTML = window.jaloPublicProfileMarkup(b);
     layout.outerHTML = `<section class="jd-services"><div class="jd-section-title"><h2>Elige tus servicios</h2><span>Pago en el local</span></div>
       <p class="jd-hint">Puedes añadir varios servicios para la misma visita y profesional.</p>
       <div class="jd-service-list">${jaloCatalogMenu(b.services)}</div>

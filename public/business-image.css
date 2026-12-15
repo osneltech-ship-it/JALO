@@ -10,3 +10,12 @@
 @media(max-width:420px){.jb3-preview-note{align-items:start;flex-direction:column;gap:4px}.jb3-preview-note small{text-align:left}.jb3-preview .jd-name h1{font-size:18px}.jb3-preview .jd-logo{width:55px;height:55px}.jb3-loyalty-toolbar{flex-wrap:wrap}.jb3-loyalty-toolbar input{max-width:100%!important;width:100%}.jb3-program{align-items:start}.jb3-editor-fields .row{grid-template-columns:1fr 1fr}}
 
 .jb3-editor [hidden]{display:none!important}.jb3-editor input:disabled{background:#eef2ee;color:#98a49b}.jb3-editor summary:focus-visible,.jb3-edit:focus-visible{outline:2px solid #20ac73;outline-offset:2px}
+
+/* Contraste local y presentación coherente con el perfil público. */
+.jb3-preview-note small,.jb3-muted,.jb3-preview .jd-description,.jb3-preview .jd-name>span,.jb3-preview .jd-service small,.jb3-staff>span,.jb3-preview .jd-loyalty span,.jb3-gallery-heading,.jb3-gallery-heading span{color:#405b49!important}
+.jb3-editor-section,.jb3-editor-fields .jalo-catalog-card{background:#fff!important;color:#203d2d!important}
+.jb3-editor-fields label,.jb3-editor .mini-note,.jb3-editor .notice,.jb3-editor-fields .jalo-catalog-card label{color:#294b37!important;font-size:13px!important}
+.jb3-editor-fields .jalo-catalog-card input,.jb3-editor-fields .jalo-catalog-card select{background:#fff!important;color:#183b29!important;border-color:#9ab6a3!important}
+.jb3-editor-fields .jalo-catalog-card button,.jb3-editor-fields #ja5-services>button{background:#e8f4eb!important;color:#174b32!important;border:1px solid #a4c4af!important}
+.jb3-preview .jd-photo-track img{object-fit:contain;background:#173b2e}
+.jb3-preview .jd-service-list{min-width:0}.jb3-preview .jd-service-list details>summary{padding:13px;color:#214c34;font-weight:600;cursor:pointer}
