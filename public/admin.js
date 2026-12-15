@@ -337,6 +337,7 @@ function adminCreateBusinessForm() {
   `);
 
   const form = document.getElementById("ja-create-business");
+  const legacy=form.querySelector("[name=services]"); legacy.required=false; legacy.closest("label").hidden=true; const catalog=document.createElement("section");catalog.id="ja-create-catalog";legacy.closest("label").after(catalog);jaloCatalogEditor(catalog,[]);
 
   form.onsubmit = async event => {
     event.preventDefault();
@@ -347,7 +348,7 @@ function adminCreateBusinessForm() {
     try {
       const fields = new FormData(form);
 
-      const services = String(fields.get("services"))
+      const services = form.querySelector("#ja-create-catalog") ? jaloReadCatalog(form.querySelector("#ja-create-catalog")) : String(fields.get("services"))
         .split("\n")
         .filter(line => line.trim())
         .map(line => {

@@ -52,7 +52,7 @@
     </section>`;
     layout.outerHTML = `<section class="jd-services"><div class="jd-section-title"><h2>Elige tus servicios</h2><span>Pago en el local</span></div>
       <p class="jd-hint">Puedes añadir varios servicios para la misma visita y profesional.</p>
-      <div class="jd-service-list">${(b.services || []).map((s,i) => `<label class="jd-service"><input type="checkbox" value="${i}"><span><strong>${esc(s.name)}</strong><small>${Number(s.duration)} min</small></span><b>${money(Number(s.price))}</b></label>`).join('')}</div>
+      <div class="jd-service-list">${jaloCatalogMenu(b.services)}</div>
       <div class="jd-selection"><div><strong id="jd-total">Selecciona un servicio</strong><small id="jd-duration">Una sola reservación</small></div><button type="button" class="primary" id="jd-reserve" disabled>Reservar →</button></div>
     </section>${b.reward ? `<section class="jd-loyalty"><strong>${esc(b.reward)}</strong><span>${Number(b.goal)} visitas completadas</span><a href="#/fidelidad">Ver fidelidad →</a></section>` : ''}`;
     document.querySelectorAll('.jalo-detail-rating,#jalo-experience').forEach(el => el.remove());
@@ -63,12 +63,13 @@
     track.addEventListener('scroll',() => {
       document.querySelector('.jd-photo-counter').textContent = `${Math.round(track.scrollLeft / Math.max(track.clientWidth,1))+1} / ${Math.max(photos.length,1)}`;
     },{passive:true});
+    jaloBindCatalog(document.querySelector('.jd-service-list'));
     document.querySelectorAll('.jd-service input').forEach(input => input.onchange = () => {
       const set = selected.get(id), index = Number(input.value);
       if (input.checked && set.size >= 10) {input.checked=false;return toast('Puedes seleccionar hasta 10 servicios por cita.');}
       if (input.checked) set.add(index); else set.delete(index);
       const items = [...set].map(i => b.services[i]);
-      document.querySelector('#jd-total').textContent = items.length ? `${items.length} servicio${items.length>1?'s':''} · ${money(items.reduce((v,s)=>v+Number(s.price),0))}` : 'Selecciona un servicio';
+      document.querySelector('#jd-total').textContent = items.length ? `${items.length} servicio${items.length>1?'s':''} · Estimado ${money(items.reduce((v,s)=>v+Number(s.price),0))}` : 'Selecciona un servicio';
       document.querySelector('#jd-duration').textContent = items.length ? `${items.reduce((v,s)=>v+Number(s.duration),0)} minutos en total` : 'Una sola reservación';
       document.querySelector('#jd-reserve').disabled = !items.length;
     });
@@ -175,7 +176,7 @@
     const b=find(id); if (!b || !indices.length)return;
     const items=indices.map(i=>b.services[i]);
     const duration=items.reduce((n,s)=>n+Number(s.duration),0),price=items.reduce((n,s)=>n+Number(s.price),0);
-    modal(`<form id="jd-book-form" class="jd-book"><h2>Tu reservación</h2><p>${esc(b.name)}</p><div class="jd-book-items">${items.map(s=>`<div><span>${esc(s.name)}</span><strong>${money(Number(s.price))}</strong></div>`).join('')}</div><div class="jd-book-total"><strong>${money(price)}</strong><span>${duration} min · pago en el local</span></div><div class="form-row"><label>Profesional<select name="staff" required>${(b.staff || []).map(s=>`<option>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input name="date" type="date" value="${today()}" min="${today()}" required></label></div><label>Horario<select name="time" required><option value="">Consultando…</option></select></label><label>Tu nombre<input name="name" required maxlength="80" value="${esc(data.profile?.name || '')}"></label><label>Teléfono<input name="phone" type="tel" required maxlength="30" value="${esc(data.profile?.phone || '')}"></label><label>Indicaciones · opcional<textarea name="notes" maxlength="500" rows="2"></textarea></label><button type="submit" class="primary full">Confirmar reservación</button></form>`);
+    modal(`<form id="jd-book-form" class="jd-book"><h2>Tu reservación</h2><p>${esc(b.name)}</p><div class="jd-book-items">${items.map(s=>`<div><span>${esc(s.name)}</span><strong>${money(Number(s.price))}</strong></div>`).join('')}</div><div class="jd-book-total"><strong>Importe provisional: ${money(price)}</strong><span>${duration} min · pago en el local</span></div><p class="jd-hint">El importe puede variar tras la valoración presencial. El negocio deberá informarte antes de realizar el servicio.</p><div class="form-row"><label>Profesional<select name="staff" required>${(b.staff || []).map(s=>`<option>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input name="date" type="date" value="${today()}" min="${today()}" required></label></div><label>Horario<select name="time" required><option value="">Consultando…</option></select></label><label>Tu nombre<input name="name" required maxlength="80" value="${esc(data.profile?.name || '')}"></label><label>Teléfono<input name="phone" type="tel" required maxlength="30" value="${esc(data.profile?.phone || '')}"></label><label>Indicaciones · opcional<textarea name="notes" maxlength="500" rows="2"></textarea></label><button type="submit" class="primary full">Confirmar reservación</button></form>`);
     const form=document.querySelector('#jd-book-form');let request=0;
     async function refresh() {
       const seq=++request,staff=form.elements.staff.value,date=form.elements.date.value;

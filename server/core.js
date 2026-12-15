@@ -191,7 +191,7 @@ export function cleanBusiness(input, old = {}) {
       !text(s.name, 100)
     )
       throw new Error("Servicio inválido");
-    return { name: text(s.name, 100), price: cents(s.price) / 100, duration };
+    return { name: text(s.name, 100), price: cents(s.price) / 100, duration, ...(s.category ? {category:text(s.category,80)} : {}), ...(s.serviceName ? {serviceName:text(s.serviceName,100)} : {}), ...(s.option ? {option:text(s.option,60)} : {}) };
   });
   if (!b.services.length) throw new Error("Agrega al menos un servicio");
   const h = input.hours;

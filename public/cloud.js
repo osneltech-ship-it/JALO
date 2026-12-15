@@ -976,7 +976,7 @@ function cloudBusinessEditor(id) {
     e.preventDefault();
     e.submitter.disabled = true;
     try {
-      const services = $("#cservices")
+      const services = document.querySelector("#ja5-services") ? jaloReadCatalog(document.querySelector("#ja5-services")) : $("#cservices")
         .value.trim()
         .split("\n")
         .map((line) => {
