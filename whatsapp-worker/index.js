@@ -39,7 +39,12 @@ async function tick(){if(busy||!connected||stopped||process.env.WA_SEND_ENABLED!
  const filter='jalo_wa_jobs?id=eq.'+j.id+'&state=eq.pending';
  if(!valid){await req(filter,'PATCH',{state:'skipped'});continue;}
  const claimed=await req(filter,'PATCH',{state:'sending'});if(!claimed.length)continue;
- try{await sock.sendMessage(n+'@s.whatsapp.net',{text:message(a,b,j.kind,process.env.WA_INCLUDE_DETAILS==='true')});await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'sent'});console.log('Mensaje procesado',j.id);}catch{await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'uncertain'});console.error('Envío incierto',j.id);}
+ try{await sock.sendMessage(n+'@s.whatsapp.net',{text:message(a,b,j.kind,process.env.WA_INCLUDE_DETAILS==='true')});await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'sent'});console.log('Mensaje procesado',j.id);}catch(e){
+ await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'uncertain'});
+ console.error('Envío incierto',j.id,
+  'Tipo:',e?.name,
+  'Código:',e?.output?.statusCode||e?.code||'Desconocido');
+}
  await sleep(1500);
  }
  }catch{console.error('Error procesando cola; se reintentará la consulta');}finally{busy=false;}}
