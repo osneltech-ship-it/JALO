@@ -1,6 +1,6 @@
 import makeWASocket, {
   DisconnectReason,
-  fetchLatestBaileysVersion
+  jidDecode
 } from '@whiskeysockets/baileys';
 
 import pino from 'pino';
@@ -26,16 +26,14 @@ let sock;
 let connected = false;
 let busy = false;
 let stopped = false;
+let probeAttempted = false;
 
 const session = await auth();
 
 async function connect() {
-  const { version } = await fetchLatestBaileysVersion();
-
-  console.log('Version WhatsApp:', version.join('.'));
+  console.log('Usando version de protocolo incluida en Baileys');
 
   sock = makeWASocket({
-    version,
     auth: session.state,
     logger: log,
     markOnlineOnConnect: false,
@@ -85,6 +83,10 @@ async function connect() {
     if (u.connection === 'open') {
       connected = true;
       console.log('WhatsApp conectado');
+      if (process.env.WA_PROBE_ONCE === 'true' && !probeAttempted) {
+        probeAttempted = true;
+        setTimeout(() => probe().catch(e => report('Prueba fallida', e)), 5000);
+      }
     }
 
     if (u.connection === 'close') {
@@ -111,12 +113,17 @@ async function connect() {
     if (type !== 'notify') return;
 
     for (const m of messages) {
-      if (m.key.fromMe ||
-          !m.key.remoteJid?.endsWith('@s.whatsapp.net')) {
-        continue;
-      }
-
-      const n = phone(m.key.remoteJid.split('@')[0]);
+      if (m.key.fromMe) continue;
+      const remote = m.key.remoteJid || '';
+      if (!/@(?:s\.whatsapp\.net|lid)$/.test(remote)) continue;
+      let pn = [remote, m.key.remoteJidAlt].find(x => x?.endsWith('@s.whatsapp.net'));
+      const t0 = m.message?.conversation || m.message?.extendedTextMessage?.text;
+      if (String(t0 || '').trim().toUpperCase() !== 'BAJA') continue;
+      try {
+        if (!pn) pn = await sock.signalRepository?.lidMapping?.getPNForLID(remote);
+      } catch { /* unresolved identity: fail closed below */ }
+      const n = pn?.endsWith('@s.whatsapp.net') ? phone(jidDecode(pn)?.user) : null;
+      if (!n) { stopped = true; console.error('BAJA sin identidad telefonica; envios pausados'); continue; }
 
       const t = m.message?.conversation ||
         m.message?.extendedTextMessage?.text;
@@ -138,10 +145,29 @@ async function connect() {
   });
 }
 
+function report(label, e) {
+  console.error(label, 'Tipo:', e?.name, 'Codigo:', e?.output?.statusCode || e?.code || '-', 'Motivo:', String(e?.message || '').replace(/\d{7,}/g, '[oculto]').slice(0, 160));
+}
+
+async function probe() {
+  if (process.env.WA_SEND_ENABLED === 'true') throw Error('Desactivar cola antes de prueba');
+  const n = phone(process.env.WA_TEST_PHONE);
+  if (!n || !connected || stopped) throw Error('Prueba no disponible');
+  const opted = await one('manual_whatsapp_optouts', 'phone=eq.' + n);
+  if (opted) throw Error('Numero de prueba dado de baja');
+  const result = await sock.onWhatsApp(n + '@s.whatsapp.net');
+  if (!result?.[0]?.exists) throw Error('Destinatario no localizado');
+  if (!connected || stopped) throw Error('Conexion no disponible');
+  console.log('Prueba: destinatario localizado');
+  const sent = await sock.sendMessage(result[0].jid, {text:'JALO: prueba de funcionamiento de notificaciones.'});
+  if (!sent?.key?.id) throw Error('Sin identificador de mensaje');
+  console.log('Prueba aceptada por biblioteca; confirmar recepcion en telefono');
+}
+
 await connect();
 
 async function tick() {
-  if (busy ||
+  if (process.env.WA_PROBE_ONCE === 'true' || busy ||
       !connected ||
       stopped ||
       process.env.WA_SEND_ENABLED !== 'true') {
