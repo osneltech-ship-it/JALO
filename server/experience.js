@@ -106,6 +106,7 @@ export async function experienceAction(action, body, actor) {
       body.whatsapp === undefined
         ? old?.whatsapp_reminders === true
         : body.whatsapp === true,
+    ...(body.whatsapp === undefined ? {} : {wa_explicit_optout: body.whatsapp !== true}),
     marketing: false,
     updated_at: new Date().toISOString(),
   }, "user_id");

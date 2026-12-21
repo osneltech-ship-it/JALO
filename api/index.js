@@ -553,7 +553,7 @@ if (a?.role === "cliente") {
   if (action === "book") {
     body = {
       ...body,
-      whatsappConsent: preferences.whatsapp_reminders === true,
+      whatsappConsent: body.whatsappConsent === true,
     };
   }
 }
@@ -601,18 +601,18 @@ if (a?.role === "cliente") {
         "appointments",
         "business_id=eq." +
           eq(b.id) +
-          "&status=neq.cancelada&starts_at=gte." +
+          "&status=neq.cancelada&ends_at=gt." +
           eq(date + "T00:00:00-07:00") +
           "&starts_at=lt." +
-          eq(date + "T23:59:59-07:00"),
+          eq(new Date(Date.parse(date + "T00:00:00-07:00") + 86400000).toISOString()),
       );
       return json(res, 200, {
         busy: busy.map((x) => ({
           business: b.id,
           staff: x.staff,
           date,
-          time: x.body.time,
-          duration: x.body.duration,
+          time: new Date(Math.max(Date.parse(x.starts_at),Date.parse(date+"T00:00:00-07:00"))).toLocaleTimeString("en-GB",{timeZone:"America/Hermosillo",hour:"2-digit",minute:"2-digit"}),
+          duration: (Math.min(Date.parse(x.ends_at),Date.parse(date+"T00:00:00-07:00")+86400000)-Math.max(Date.parse(x.starts_at),Date.parse(date+"T00:00:00-07:00")))/60000,
           status: x.status,
         })),
       });
@@ -688,6 +688,15 @@ if (a?.role === "cliente") {
 
   return json(res, 201, result);
 }
+    if (action === "appointment-edit") {
+      required(a);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.time || "")) throw new Error("Fecha u hora inválida");
+      await db.rpc("jalo_edit_appointment", {p_id:body.id,p_actor:a.id,p_date:body.date,p_time:body.time,p_staff:text(body.staff,80),p_notes:text(body.notes,500)});
+      if (process.env.GOOGLE_CLIENT_ID) {
+        try { const {syncParticipants}=await import("../server/calendar.js"); await syncParticipants(await db.one("appointments","id=eq."+eq(body.id))); } catch { console.error("Calendario: sincronización pendiente"); }
+      }
+      return json(res,200,{ok:true});
+    }
     if (action === "appointment-action") {
       await db.rpc("jalo_appointment_action", {
         p_id: body.id,

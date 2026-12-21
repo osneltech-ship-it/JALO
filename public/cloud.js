@@ -392,7 +392,7 @@ function installCloudOverrides() {
           name: $("#client").value,
           phone: $("#clientphone").value,
           notes: $("#notes").value,
-          whatsappConsent: $("#whatsappconsent").checked,
+          whatsappConsent: true,
         });
         await refreshCloud(false);
         location.hash = "/confirmacion/" + result.id;
@@ -1133,3 +1133,11 @@ setInterval(async () => {
     route();
   } catch {}
 }, 30000);
+
+function jaloEditAppointment(id) {
+  const a=data.bookings.find(x=>x.id===id), b=a&&find(a.business);
+  if(!a||!b||a.status!=="confirmada") return toast("Cita no disponible");
+  modal(`<form id="jalo-edit-appointment"><h2>Editar cita</h2><p>${esc(a.service)} · ${Number(a.duration)} min. Se conserva el servicio y el precio.</p><label>Profesional<select name="staff">${[...new Set([a.staff,...(b.staff||[])])].map(s=>`<option ${s===a.staff?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="date" min="${today()}" value="${esc(a.date)}" required></label><label>Hora<input type="time" name="time" value="${esc(a.time)}" required></label><label>Indicaciones<textarea name="notes" maxlength="500">${esc(a.notes||'')}</textarea></label><p>El servidor comprobará la disponibilidad antes de guardar.</p><button class="primary full" type="submit">Guardar cambios</button></form>`);
+  const f=document.getElementById('jalo-edit-appointment');
+  f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;try{await cloudAPI('appointment-edit',{id,date:f.elements.date.value,time:f.elements.time.value,staff:f.elements.staff.value,notes:f.elements.notes.value});closeModal();await refreshCloud(false);if(data.role==='negocio')await window.jaloRefreshBusinessVisible?.();else route();toast('Cita actualizada');}catch(err){cloudError(err);}finally{button.disabled=false;}};
+}

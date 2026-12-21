@@ -18,7 +18,7 @@ export async function processJobs() {
 
       if (
           job.channel === "whatsapp" &&
-          process.env.WHATSAPP_DELIVERY_MODE === "manual"
+          ["manual", "worker"].includes(process.env.WHATSAPP_DELIVERY_MODE)
         ) {
           await finish(job, "skipped", "WhatsApp en modalidad manual");
           continue;

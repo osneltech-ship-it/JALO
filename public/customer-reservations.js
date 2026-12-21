@@ -239,7 +239,7 @@
             </a>
 
             ${!past && !cancelled
-              ? `<button type="button" data-cancel-appointment="${esc(a.id)}">
+              ? `<button type="button" onclick="jaloEditAppointment('${esc(a.id)}')">Editar cita</button><button type="button" data-cancel-appointment="${esc(a.id)}">
                   Cancelar
                 </button>`
               : ""}

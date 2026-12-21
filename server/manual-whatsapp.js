@@ -69,7 +69,7 @@ async function candidates(now) {
     const phone = mexicanPhone(a.body?.phone);
     if (a.body?.whatsappConsent !== true) { diagnostics.noConsent++; continue; }
     if (!phone) { diagnostics.invalidPhone++; continue; }
-    if (prefs.get(a.customer_id)?.whatsapp_reminders === false || optouts.has(phone)) { diagnostics.optedOut++; continue; }
+    if (prefs.get(a.customer_id)?.wa_explicit_optout === true || (!a.body?.waBookingNotice && prefs.get(a.customer_id)?.whatsapp_reminders === false) || optouts.has(phone)) { diagnostics.optedOut++; continue; }
     const b = businesses.get(a.business_id); if (!b) continue;
     items.push({ appointment_id: a.id, starts_at: a.starts_at, appointment_end: a.ends_at, ...plan(a, now), phone, name: tidy(a.body?.name) || 'Cliente', business: tidy(b.body?.name) || 'Negocio', text: message(a, b, plan(a, now).kind, businessLink(b)) });
   }
@@ -104,6 +104,7 @@ export async function manualWhatsapp(action, body, a) {
   const verb = action.slice(10);
   let item = null;
   if (verb === 'open') {
+    if (process.env.WHATSAPP_DELIVERY_MODE === 'worker') fail('Pausa el motor automático y cambia a modalidad manual antes de enviar desde esta bandeja.');
     const row = await db.one('manual_whatsapp', 'id=eq.' + enc(body.id));
     if (!row) fail('Recordatorio no encontrado', 404);
     const { items } = await candidates(now); item = items.find(x => identity(x) === identity(row));
