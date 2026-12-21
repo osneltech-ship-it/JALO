@@ -39,7 +39,53 @@ async function tick(){if(busy||!connected||stopped||process.env.WA_SEND_ENABLED!
  const filter='jalo_wa_jobs?id=eq.'+j.id+'&state=eq.pending';
  if(!valid){await req(filter,'PATCH',{state:'skipped'});continue;}
  const claimed=await req(filter,'PATCH',{state:'sending'});if(!claimed.length)continue;
- try{await sock.sendMessage(n+'@s.whatsapp.net',{text:message(a,b,j.kind,process.env.WA_INCLUDE_DETAILS==='true')});await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'sent'});console.log('Mensaje procesado',j.id);}catch(e){
+ let etapa = 'Preparar mensaje';
+
+try {
+ const texto = message(
+  a, b, j.kind,
+  process.env.WA_INCLUDE_DETAILS === 'true'
+ );
+
+ etapa = 'Consultar destinatario';
+ const jid = n + '@s.whatsapp.net';
+ const resultado = await sock.onWhatsApp(jid);
+
+ console.log('Destinatario registrado:',
+  !!resultado?.[0]?.exists);
+
+ if (!resultado?.[0]?.exists) {
+  throw new Error('Destinatario no localizado');
+ }
+
+ etapa = 'Enviar WhatsApp';
+ const enviado = await sock.sendMessage(
+  resultado[0].jid,
+  {text: texto}
+ );
+
+ console.log('Respuesta de envio:', !!enviado?.key?.id);
+
+ etapa = 'Registrar envio en Supabase';
+ await req('jalo_wa_jobs?id=eq.' + j.id,
+  'PATCH', {state:'sent'});
+
+ console.log('Mensaje procesado', j.id);
+
+} catch(e) {
+ console.error(
+  'Envio incierto:', j.id,
+  'Etapa:', etapa,
+  'Tipo:', e?.name,
+  'Codigo:', e?.output?.statusCode || e?.code || '-',
+  'Motivo:', String(e?.message || '')
+   .replace(/\d{7,}/g, '[oculto]')
+   .slice(0, 200)
+ );
+
+ await req('jalo_wa_jobs?id=eq.' + j.id,
+  'PATCH', {state:'uncertain'});
+}
  await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'uncertain'});
  console.error('Envío incierto',j.id,
   'Tipo:',e?.name,
