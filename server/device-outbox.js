@@ -23,7 +23,7 @@ export async function processDeviceOutbox({deadline=Date.now()+25000,transport=n
     try{
      const current=await db.one('push_subscriptions','id=eq.'+s.id);if(!current||current.customer_key!==job.target_key){await delivery(job,s,'expired');continue;}
      const subscription=validatePush(current.subscription);
-     await webpush.sendNotification(subscription,JSON.stringify({title:String(job.title||'JALO').slice(0,80),body:String(job.body||'Tienes una novedad en JALO').slice(0,400),tag:'jalo-notice-'+job.notification_id,url:'/#/notificaciones'}),{TTL:3600,timeout:4000,urgency:'high'});
+     await webpush.sendNotification(subscription,JSON.stringify({title:String(job.title||'JALO').slice(0,80),body:String(job.body||'Tienes una novedad en JALO').slice(0,400),tag:'jalo-notice-'+job.notification_id,url:/^[0-9a-f-]{36}$/i.test(job.appointment_id||'')?'/#/negocio-panel/agenda?cita='+job.appointment_id:'/#/notificaciones'}),{TTL:3600,timeout:4000,urgency:'high'});
      await delivery(job,s,'accepted');accepted++;
     }catch(e){
      if([404,410].includes(e.statusCode)){await db.remove('push_subscriptions','id=eq.'+s.id);await delivery(job,s,'expired');}

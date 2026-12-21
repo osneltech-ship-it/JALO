@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../public/push-worker.js',import.meta.url),'utf8');
+const id='00000000-0000-4000-8000-000000000001';
+function setup(){const handlers={};let shown,opened;const context={URL,self:{registration:{scope:'https://jalocitas.com/',async showNotification(title,options){shown=options;}},addEventListener(name,fn){handlers[name]=fn;}},clients:{async matchAll(){return [];},async openWindow(url){opened=url;}}};vm.runInNewContext(source,context);return {handlers,get shown(){return shown;},get opened(){return opened;}};}
+async function invoke(fn,event){let task;fn({...event,waitUntil(p){task=p;}});await task;}
+test('booking push opens exact agenda link',async()=>{const t=setup();await invoke(t.handlers.push,{data:{json:()=>({url:'/#/negocio-panel/agenda?cita='+id})}});assert.equal(t.shown.data.url,'https://jalocitas.com/#/negocio-panel/agenda?cita='+id);await invoke(t.handlers.notificationclick,{notification:{data:t.shown.data,close(){}}});assert.equal(t.opened,t.shown.data.url);});
+test('external URL cannot redirect push click',async()=>{const t=setup();await invoke(t.handlers.push,{data:{json:()=>({url:'https://evil.test/'})}});assert.equal(t.shown.data.url,'https://jalocitas.com/#/notificaciones');await invoke(t.handlers.notificationclick,{notification:{data:{url:'https://evil.test/#/negocio-panel/agenda?cita='+id},close(){}}});assert.equal(t.opened,'https://jalocitas.com/#/notificaciones');});

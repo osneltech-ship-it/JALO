@@ -768,7 +768,9 @@ function cloudLogin() {
       await refreshCloud(false);
       closeModal();
 
+      const agendaLink = /^#\/negocio-panel\/agenda\?cita=[0-9a-f-]{36}$/i.test(location.hash) ? location.hash : null;
       location.hash =
+        data.role === "negocio" && agendaLink ? agendaLink :
         data.role === "creador"
           ? "/admin"
           : data.role === "negocio"
