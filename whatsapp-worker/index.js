@@ -18,29 +18,34 @@ if (!process.env.SUPABASE_URL ||
 }
 
 if (process.env.WA_SEND_ENABLED === 'true' &&
-    !phone(process.env.WA_TEST_PHONE)) {
+    process.env.WA_ALLOW_ALL !== 'true' && !phone(process.env.WA_TEST_PHONE)) {
   throw Error('Piloto: WA_TEST_PHONE válido obligatorio');
 }
 
+if (process.env.WA_ALLOW_ALL === 'true' && !Number.isFinite(Date.parse(process.env.WA_GENERAL_SINCE || ''))) throw Error('WA_GENERAL_SINCE obligatorio');
 let sock;
 let connected = false;
 let busy = false;
 let stopped = false;
 let probeAttempted = false;
+let reconnecting = false;
+let bajaPending = 0;
 
 const session = await auth();
 
 async function connect() {
   console.log('Usando version de protocolo incluida en Baileys');
 
-  sock = makeWASocket({
+  const current = makeWASocket({
     auth: session.state,
     logger: log,
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
 
-  sock.ev.on('creds.update', () => {
+  sock = current;
+  current.ev.on('creds.update', update => {
+    Object.assign(session.state.creds, update);
     session.save().catch(() => {
       console.error('Error guardando sesión');
       process.exit(1);
@@ -49,7 +54,8 @@ async function connect() {
 
   let pairing = false;
 
-  sock.ev.on('connection.update', async u => {
+  current.ev.on('connection.update', async u => {
+    if (sock !== current) return;
     console.log(
       'Conexion:', u.connection || '-',
       'QR disponible:', !!u.qr
@@ -101,15 +107,15 @@ async function connect() {
         return;
       }
 
+      if (reconnecting) return;
+      reconnecting = true;
       await sleep(10000);
-
-      if (!stopped) {
-        connect().catch(() => process.exit(1));
-      }
+      reconnecting = false;
+      if (!stopped && sock === current && !connected) connect().catch(() => process.exit(1));
     }
   });
 
-  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+  current.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
 
     for (const m of messages) {
@@ -119,11 +125,12 @@ async function connect() {
       let pn = [remote, m.key.remoteJidAlt].find(x => x?.endsWith('@s.whatsapp.net'));
       const t0 = m.message?.conversation || m.message?.extendedTextMessage?.text;
       if (String(t0 || '').trim().toUpperCase() !== 'BAJA') continue;
+      bajaPending++;
       try {
         if (!pn) pn = await sock.signalRepository?.lidMapping?.getPNForLID(remote);
       } catch { /* unresolved identity: fail closed below */ }
       const n = pn?.endsWith('@s.whatsapp.net') ? phone(jidDecode(pn)?.user) : null;
-      if (!n) { stopped = true; console.error('BAJA sin identidad telefonica; envios pausados'); continue; }
+      if (!n) { stopped = true; console.error('BAJA sin identidad telefonica; envios pausados'); bajaPending--; continue; }
 
       const t = m.message?.conversation ||
         m.message?.extendedTextMessage?.text;
@@ -141,6 +148,7 @@ async function connect() {
           stopped = true;
         }
       }
+      bajaPending--;
     }
   });
 }
@@ -169,7 +177,7 @@ await connect();
 async function tick() {
   if (process.env.WA_PROBE_ONCE === 'true' || busy ||
       !connected ||
-      stopped ||
+      stopped || bajaPending ||
       process.env.WA_SEND_ENABLED !== 'true') {
     return;
   }
@@ -179,11 +187,7 @@ async function tick() {
   try {
     await req('rpc/jalo_wa_seed', 'POST', {});
 
-    const jobs = await req(
-      'jalo_wa_jobs?state=eq.pending&due_at=lte.' +
-      encodeURIComponent(new Date().toISOString()) +
-      '&order=id.asc&limit=10'
-    );
+    const jobs = await req('rpc/jalo_wa_due', 'POST', {p_phone: process.env.WA_ALLOW_ALL === 'true' ? null : phone(process.env.WA_TEST_PHONE)});
 
     for (const j of jobs) {
       if (!connected || stopped) break;
@@ -196,7 +200,7 @@ async function tick() {
       const n = phone(a?.body?.phone);
       const test = phone(process.env.WA_TEST_PHONE);
 
-      if (!test || n !== test) continue;
+      if (process.env.WA_ALLOW_ALL !== 'true' && (!test || n !== test)) continue;
 
       const pref = a?.customer_id
         ? await one(
@@ -220,13 +224,14 @@ async function tick() {
         : null;
 
       const valid =
+        (process.env.WA_ALLOW_ALL !== 'true' || j.kind.startsWith('reminder') || Date.parse(j.created_at) >= Date.parse(process.env.WA_GENERAL_SINCE)) &&
         a &&
         b &&
         n &&
         a.body?.whatsappConsent === true &&
-        pref?.whatsapp_reminders !== false &&
+        pref?.wa_explicit_optout !== true && (a.body?.waBookingNotice === true || pref?.whatsapp_reminders !== false) &&
         !opted &&
-        Date.parse(a.starts_at) === Date.parse(j.starts_at) &&
+        Date.parse(a.starts_at) === Date.parse(j.starts_at) && Number(a.wa_revision) === Number(j.revision) &&
         (
           j.kind === 'cancel'
             ? a.status === 'cancelada'
@@ -247,7 +252,7 @@ async function tick() {
       const claimed = await req(
         filter,
         'PATCH',
-        { state: 'sending' }
+        { state: 'sending', claimed_at: new Date().toISOString() }
       );
 
       if (!claimed.length) continue;
@@ -278,6 +283,11 @@ async function tick() {
 
         etapa = 'Enviar WhatsApp';
 
+        const latest = await one('appointments','id=eq.'+j.appointment_id);
+        const opt = await one('manual_whatsapp_optouts','phone=eq.'+n);
+        const freshPref = latest?.customer_id ? await one('user_preferences','user_id=eq.'+latest.customer_id) : null;
+        if (!latest || Number(latest.wa_revision)!==Number(j.revision) || latest.status!==a.status || phone(latest.body?.phone)!==n || opt || freshPref?.wa_explicit_optout===true || (!latest.body?.waBookingNotice && freshPref?.whatsapp_reminders===false)) { await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'skipped'}); continue; }
+        if (!connected || stopped || bajaPending) { await req('jalo_wa_jobs?id=eq.'+j.id,'PATCH',{state:'pending',claimed_at:null}); break; }
         const enviado = await sock.sendMessage(
           resultado[0].jid,
           { text: texto }
@@ -297,7 +307,7 @@ async function tick() {
         await req(
           'jalo_wa_jobs?id=eq.' + j.id,
           'PATCH',
-          { state: 'sent' }
+          { state: 'sent', provider_id: enviado.key.id }
         );
 
         console.log('Mensaje procesado', j.id);
@@ -308,9 +318,7 @@ async function tick() {
           'Etapa:', etapa,
           'Tipo:', e?.name,
           'Codigo:', e?.output?.statusCode || e?.code || '-',
-          'Motivo:', String(e?.message || '')
-            .replace(/\d{7,}/g, '[oculto]')
-            .slice(0, 200)
+          'Motivo:', 'Consultar estado de cola'
         );
 
         await req(
