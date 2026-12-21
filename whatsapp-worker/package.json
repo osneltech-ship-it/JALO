@@ -1,1 +1,1 @@
-{"name":"jalo-whatsapp-worker","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node index.js","test":"node --test"},"dependencies":{"@whiskeysockets/baileys":"6.7.21","pino":"9.6.0"}}
+{"name":"jalo-whatsapp-worker","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node index.js","test":"node --test"},"dependencies":{"@whiskeysockets/baileys":"6.7.24","pino":"9.6.0"}}
