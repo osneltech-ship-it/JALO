@@ -1,4 +1,4 @@
-import makeWASocket,{DisconnectReason} from '@whiskeysockets/baileys';
+import makeWASocket,{DisconnectReason,fetchLatestBaileysVersion} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import {auth} from './session.js';
 import {req,one} from './db.js';
@@ -9,10 +9,16 @@ if(process.env.WA_SEND_ENABLED==='true'&&!phone(process.env.WA_TEST_PHONE))throw
 let sock,connected=false,busy=false,stopped=false;
 const session=await auth();
 async function connect(){
- sock=makeWASocket({auth:session.state,logger:log,markOnlineOnConnect:false,syncFullHistory:false});
+ const {version}=await fetchLatestBaileysVersion();
+ console.log('Version WhatsApp:',version.join('.'));
+ sock=makeWASocket({version,auth:session.state,logger:log,markOnlineOnConnect:false,syncFullHistory:false});
  sock.ev.on('creds.update',()=>session.save().catch(()=>{console.error('Error guardando sesión');process.exit(1);}));
  let pairing=false;
  sock.ev.on('connection.update',async u=>{
+ console.log('Conexion:',u.connection||'-','QR disponible:',!!u.qr);
+ if(u.lastDisconnect){
+  console.log('Codigo de desconexion:',u.lastDisconnect.error?.output?.statusCode);
+ }
  if(u.qr&&!session.state.creds.registered&&!pairing&&process.env.WA_PAIR_PHONE){pairing=true;try{console.log('Código temporal de vinculación:',await sock.requestPairingCode(process.env.WA_PAIR_PHONE));}catch{console.error('No se pudo solicitar código');}}
  if(u.connection==='open'){connected=true;console.log('WhatsApp conectado');}
  if(u.connection==='close'){connected=false;if(u.lastDisconnect?.error?.output?.statusCode===DisconnectReason.loggedOut){stopped=true;console.error('Sesión desvinculada; requiere intervención');return;}await sleep(10000);if(!stopped)connect().catch(()=>process.exit(1));}
