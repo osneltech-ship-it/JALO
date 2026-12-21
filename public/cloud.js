@@ -394,6 +394,7 @@ function installCloudOverrides() {
           notes: $("#notes").value,
           whatsappConsent: true,
         });
+        if(result.status==='anticipo'){jaloDepositPayment(result);return;}
         await refreshCloud(false);
         location.hash = "/confirmacion/" + result.id;
         route();

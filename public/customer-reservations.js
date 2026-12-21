@@ -216,6 +216,7 @@
         <div class="jalo-reservation-body">
           <div class="jalo-reservation-top">
             <h2>${esc(a.businessName || b?.name || "Negocio")}</h2>
+            ${a.status==='revision'?'<span class="badge">Pendiente de verificación</span>':a.status==='anticipo'?'<span class="badge">Esperando anticipo</span>':''}
             ${cancelled
               ? '<span class="jalo-cancelled">Cancelada</span>'
               : ""}
@@ -238,7 +239,8 @@
               ${past && !cancelled ? "Ver negocio y compartir experiencia" : "Ver negocio"}
             </a>
 
-            ${!past && !cancelled
+            ${a.status==='anticipo'?`<button onclick="jaloDepositResume('${esc(a.id)}')">Adjuntar comprobante</button>`:''}
+            ${!past && a.status==='confirmada'
               ? `<button type="button" onclick="jaloEditAppointment('${esc(a.id)}')">Editar cita</button><button type="button" data-cancel-appointment="${esc(a.id)}">
                   Cancelar
                 </button>`

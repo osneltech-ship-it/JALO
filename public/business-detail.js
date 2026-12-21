@@ -201,6 +201,7 @@
       try {
         const fields=Object.fromEntries(new FormData(form));
         const result=await cloudAPI('book',{...fields,business:id,serviceIndices:indices,whatsappConsent:true});
+        if(result.status==='anticipo'){jaloDepositPayment(result);return;}
         await refreshCloud(false);closeModal();location.hash=`#/confirmacion/${result.id}`;route();
       }catch(error){form.querySelector("#jd-book-error").textContent=error.message || "No se pudo reservar";cloudError(error);button.disabled=false;}
     };

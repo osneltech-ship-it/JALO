@@ -174,6 +174,32 @@ async function probe() {
 
 await connect();
 
+async function depositTick(){
+ if(process.env.WA_DEPOSITS_ENABLED!=='true')return;
+ await req('rpc/jalo_deposit_expire','POST',{});
+ await req('appointment_deposits?wa_state=eq.sending&wa_claimed_at=lt.'+encodeURIComponent(new Date(Date.now()-600000).toISOString()),'PATCH',{wa_state:'uncertain'});
+ const rows=await req('appointment_deposits?review_state=eq.submitted&wa_state=eq.pending&order=expires_at.asc&limit=20');
+ for(const d of rows){
+ if(!connected||stopped||bajaPending)break;
+ const a=await one('appointments','id=eq.'+d.appointment_id);if(!a||a.status!=='revision'){await req('appointment_deposits?appointment_id=eq.'+d.appointment_id+'&wa_state=eq.pending','PATCH',{wa_state:'skipped'});continue;}
+ const b=await one('businesses','id=eq.'+encodeURIComponent(a.business_id));const n=phone(b?.body?.phone);
+ if(process.env.WA_ALLOW_ALL!=='true'&&n!==phone(process.env.WA_TEST_PHONE))continue;
+ if(!n||await one('manual_whatsapp_optouts','phone=eq.'+n)){await req('appointment_deposits?appointment_id=eq.'+d.appointment_id+'&wa_state=eq.pending','PATCH',{wa_state:'skipped'});continue;}
+ const filter='appointment_deposits?appointment_id=eq.'+d.appointment_id;
+ const claimed=await req(filter+'&wa_state=eq.pending','PATCH',{wa_state:'sending',wa_claimed_at:new Date().toISOString()});if(!claimed.length)continue;
+ try{
+ const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const r=await fetch(process.env.SUPABASE_URL+'/storage/v1/object/authenticated/jalo-deposits/'+d.receipt_path,{headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key})},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Comprobante no disponible');
+ const image=Buffer.from(await r.arrayBuffer());if(image.length>1048576)throw Error('Comprobante demasiado grande');
+ const result=await sock.onWhatsApp(n+'@s.whatsapp.net');if(!result?.[0]?.exists)throw Error('Destinatario no localizado');
+ const latest=await one('appointments','id=eq.'+a.id);const fresh=await one('businesses','id=eq.'+encodeURIComponent(a.business_id));if(!connected||stopped||bajaPending||latest?.status!=='revision'||phone(fresh?.body?.phone)!==n||await one('manual_whatsapp_optouts','phone=eq.'+n)){await req(filter,'PATCH',{wa_state:'pending',wa_claimed_at:null});continue;}
+ const caption=['JALO · Anticipo pendiente','Cliente: '+a.body.name,'Teléfono: '+a.body.phone,'Servicio: '+a.body.service,'Fecha: '+a.body.date+' '+a.body.time,'Anticipo: $'+(d.amount_cents/100).toFixed(2),'Verifica el abono en tu cuenta.','https://jalocitas.com/#/negocio-panel/agenda?anticipo='+a.id].join('\n');
+ const sent=await sock.sendMessage(result[0].jid,{image,caption,mimetype:d.receipt_mime});if(!sent?.key?.id)throw Error('Sin identificador');await req(filter,'PATCH',{wa_state:'sent'});
+ }catch{await req(filter,'PATCH',{wa_state:'uncertain'});console.error('Anticipo: envío incierto');}
+ await sleep(1500);
+ }
+}
+
 async function tick() {
   if (process.env.WA_PROBE_ONCE === 'true' || busy ||
       !connected ||
@@ -336,6 +362,7 @@ async function tick() {
       'Error procesando cola; se reintentará la consulta'
     );
   } finally {
+    try { await depositTick(); } catch { console.error("Cola de anticipos no disponible"); }
     busy = false;
   }
 }
