@@ -156,11 +156,12 @@ export default async function handler(req, res) {
       key = a?.id || visitor;
     if (req.method !== "GET") {
       const origin = req.headers.origin;
-      if (
-        origin &&
-        origin !==
-          new URL(process.env.APP_URL || "http://localhost:5173").origin
-      )
+      const allowedOrigins = new Set([
+        new URL(process.env.APP_URL || "http://localhost:5173").origin,
+        "https://jalocitas.com",
+        "https://www.jalocitas.com",
+      ]);
+      if (origin && !allowedOrigins.has(origin))
         return json(res, 403, { error: "Origen no autorizado" });
       if (req.headers["content-type"]?.split(";")[0] !== "application/json")
         return json(res, 415, { error: "Usa application/json" });
