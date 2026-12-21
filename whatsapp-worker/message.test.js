@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {phone,message} from './message.js';
+test('normaliza México',()=>{assert.equal(phone('6421234567'),'526421234567');assert.equal(phone('5216421234567'),'526421234567');assert.equal(phone('123'),null);});
+test('mensaje y privacidad',()=>{const a={starts_at:'2026-12-23T17:30:00Z',body:{name:'María',service:'Corte largo'}};const b={body:{name:'ALQUIBELL'}};const m=message(a,b,'confirmation');assert.match(m,/ALQUIBELL/);assert.match(m,/10:30/);assert.match(m,/#\/citas/);assert.doesNotMatch(m,/Corte largo/);assert.match(message(a,b,'confirmation',true),/Corte largo/);});
