@@ -38,8 +38,7 @@
 
   function myAppointments() {
     return (data.bookings || []).filter(a =>
-      a.userId === data.me?.id ||
-      a.customerKey === data.me?.id
+      (a.userId === data.me?.id || a.customerKey === data.me?.id) && (!window.jaloScopedBusiness?.() || a.business===window.jaloScopedBusiness())
     );
   }
 
@@ -216,13 +215,13 @@
         <div class="jalo-reservation-body">
           <div class="jalo-reservation-top">
             <h2>${esc(a.businessName || b?.name || "Negocio")}</h2>
-            ${a.status==='revision'?'<span class="badge">Pendiente de verificación</span>':a.status==='anticipo'?'<span class="badge">Esperando anticipo</span>':''}
+            ${a.status==='revision'?(a.mode==='domicilio'&&!a.depositCents?'<span class="badge">Domicilio pendiente de confirmación</span>':'<span class="badge">Pendiente de verificación</span>'):a.status==='anticipo'?'<span class="badge">Esperando anticipo</span>':''}
             ${cancelled
               ? '<span class="jalo-cancelled">Cancelada</span>'
               : ""}
           </div>
 
-          <p class="jalo-reservation-service">${esc(a.service || "Servicio")}</p>
+          <p class="jalo-reservation-service">${esc(a.service || "Servicio")}${a.mode==='domicilio'?' · A domicilio':''}</p>${a.mode==='domicilio'&&a.homeAddress?`<p class="mini-note">Dirección: ${esc(a.homeAddress)}</p>`:''}
 
           <div class="jalo-reservation-meta">
             <span>${esc(prettyDate(a.date))}</span>

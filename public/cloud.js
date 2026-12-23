@@ -179,7 +179,7 @@ async function initCloud() {
     if (window.JALO_ENTRY_USERNAME) {
       try { await window.jaloResolveEntry(); }
       catch (error) {
-        shell('<section class="box"><h1>Enlace no disponible</h1><p>' + esc(error.message) + '</p><a class="primary" href="/">Explorar JALO</a></section>');
+        shell('<section class="box"><h1>Enlace no disponible</h1><p>' + esc(error.message) + '</p><button class="primary" onclick="location.reload()">Reintentar</button></section>');
         return;
       }
     }
@@ -313,7 +313,7 @@ function installCloudOverrides() {
   };
   const localBusiness = business;
   business = function (id) {
-    const available = cloudPublic.find((b) => b.id === id);
+    const available = cloudPublic.find((b) => b.id === id) || (window.jaloScopedBusiness?.()===id ? find(id) : null);
     if (data.role === "cliente" && !available)
       return blockedBusiness({ name: "Este negocio" });
     localBusiness(id);
@@ -800,7 +800,7 @@ function cloudSignup(type) {
         email: $("#signupemail").value,
         password: $("#signuppass").value,
         data: { name: $("#signupname").value },
-        email_redirect_to: location.origin,
+        email_redirect_to: window.JALO_ENTRY_USERNAME ? location.origin+location.pathname : location.origin,
       });
       if (type === "negocio") localStorage.setItem("jalo-business-intent", "1");
       modal(

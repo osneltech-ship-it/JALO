@@ -39,7 +39,7 @@
         <button class="jd-share" type="button" aria-label="Compartir negocio">${icon('share')}</button>
       </div>
       <p class="jd-description">${esc(b.description || '')}</p>
-      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}${/^52\d{10}$/.test(String(b.phone).replace(/\D/g,"")) ? ` <a href="https://wa.me/${String(b.phone).replace(/\D/g,"")}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}</div>
+      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}${/^52\d{10}$/.test(String(b.phone).replace(/\D/g,"")) ? ` <a href="https://wa.me/${String(b.phone).replace(/\D/g,"")}" target="_blank" rel="noopener noreferrer">WhatsApp · ${esc(b.whatsappLabel||"Reservaciones")}</a>` : ""}${/^52\d{10}$/.test(String(b.whatsapp2||"")) ? ` <a href="https://wa.me/${b.whatsapp2}" target="_blank" rel="noopener noreferrer">WhatsApp · ${esc(b.whatsapp2Label||"Información")}</a>` : ""}</div>
       <div class="jd-customer-rating" id="jd-top-rating"></div>
     </section>`;};
   function showDetail(id) {
@@ -174,37 +174,7 @@
     feedbackLoading=true;try{await loadBusinessReviews(decodeURIComponent(id),'#wfpublicreviews',false);}catch{}finally{feedbackLoading=false;}
   },15000);
   async function reserveMultiple(id,indices) {
-    const b=find(id); if (!b || !indices.length)return;
-    const items=indices.map(i=>b.services[i]);
-    const duration=items.reduce((n,s)=>n+Number(s.duration),0),price=items.reduce((n,s)=>n+Number(s.price),0);
-    modal(`<form id="jd-book-form" class="jd-book"><h2>Tu reservación</h2><p>${esc(b.name)}</p><div class="jd-book-items">${items.map(s=>`<div><span>${esc(s.name)}</span><strong>${money(Number(s.price))}</strong></div>`).join('')}</div><div class="jd-book-total"><strong>Importe provisional: ${money(price)}</strong><span>${duration} min · pago en el local</span></div><p class="jd-hint">El importe puede variar tras la valoración presencial. El negocio deberá informarte antes de realizar el servicio.</p><div class="form-row"><label>Profesional<select name="staff" required>${(b.staff || []).map(s=>`<option>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input name="date" type="date" value="${today()}" min="${today()}" required></label></div><label>Horario<select name="time" required><option value="">Consultando…</option></select></label><label>Nombre de la persona que asistirá<input name="name" required maxlength="80" value="${esc(data.profile?.name || '')}"></label><label>Teléfono de contacto de la cita<input name="phone" type="tel" autocomplete="tel" required maxlength="30" value="${esc(data.profile?.phone || '')}"></label><p class="jd-hint">Puedes reservar para otra persona. Estos datos no cambian tu perfil.</p><label>Indicaciones · opcional<textarea name="notes" maxlength="500" rows="2"></textarea></label><p class="jd-hint">Al confirmar, aceptas recibir avisos de esta cita por WhatsApp y confirmas que tienes permiso del titular del número.</p><p id="jd-book-error" role="alert" class="jd-hint"></p><button type="submit" class="primary full">Confirmar reservación</button></form>`);
-    const form=document.querySelector('#jd-book-form');let request=0;
-    async function refresh() {
-      const seq=++request,staff=form.elements.staff.value,date=form.elements.date.value;
-      form.elements.time.innerHTML='<option value="">Consultando…</option>';
-      try {
-        const result=await cloudAPI('availability',null,{business:id,date});
-        if(seq!==request || !form.isConnected)return;
-        const weekday=new Date(`${date}T12:00:00Z`).getUTCDay(),daily=window.jaloHoursFor(b.hours,weekday);
-        const slots=[],open=minutes(daily.open || '00:00'),close=minutes(daily.close || '00:00');
-        if(!daily.closed) for(let m=open;m+duration<=close;m+=15){
-          const time=`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-          const blocked=(result.busy || []).some(a=>a.staff===staff && m<minutes(a.time)+Number(a.duration) && m+duration>minutes(a.time));
-          if(window.jaloFitsHours(daily,m,duration) && !blocked && Date.parse(`${date}T${time}:00-07:00`)>Date.now())slots.push(time);
-        }
-        form.elements.time.innerHTML=slots.length ? '<option value="">Selecciona un horario</option>'+slots.map(t=>`<option>${t}</option>`).join('') : '<option value="">No hay horarios para estos servicios</option>';
-      }catch(error){if(seq===request && form.isConnected)form.elements.time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(error);}
-    }
-    form.elements.staff.onchange=refresh;form.elements.date.onchange=refresh;refresh();
-    form.onsubmit=async event=>{
-      event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;
-      try {
-        const fields=Object.fromEntries(new FormData(form));
-        const result=await cloudAPI('book',{...fields,business:id,serviceIndices:indices,whatsappConsent:true});
-        if(result.status==='anticipo'){jaloDepositPayment(result);return;}
-        await refreshCloud(false);closeModal();location.hash=`#/confirmacion/${result.id}`;route();
-      }catch(error){form.querySelector("#jd-book-error").textContent=error.message || "No se pudo reservar";cloudError(error);button.disabled=false;}
-    };
+    return window.jaloReserveV18(find(id),indices);
   }
   window.jaloPolishBusinessDetail=showDetail;
   route=function(){

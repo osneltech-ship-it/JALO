@@ -10,8 +10,9 @@ function setup({privateHandle=false,blocked=false}={}){
   if(url.includes('/rest/v1/jalo_usernames'))return Response.json([{username:'barber',is_current:true,business_id:privateHandle?null:'barber-id',profile_id:privateHandle?id:null}]);
   if(url.includes('/rest/v1/businesses'))return Response.json([{id:'barber-id',approved:true,manual_blocked:blocked,owner_id:'private-owner',body:{name:'Barber',phone:'526421234567',services:[{name:'Corte',price:150,duration:30}],staff:['Osnel'],contract:'private-contract'}}]);
   if(url.includes('/rest/v1/invoices'))return Response.json([]);
-  if(url.includes('/rest/v1/appointments'))return Response.json([{business_id:'barber-id',staff:'Osnel',status:'confirmada',body:{time:'10:00',duration:30,name:'Private customer',phone:'Private phone'}}]);
-  if(url.includes('/rest/v1/rpc/jalo_direct_checkout')){const p=JSON.parse(options.body);assert.equal(p.p_actor,id);assert.equal(p.p_name,'Ana');assert.equal(p.p_phone,'6421234567');assert.equal(p.p_terms,'2026-10-09.1');return Response.json({id:'booking-id'});}
+  if(url.includes('/rest/v1/rpc/jalo_deposit_expire'))return Response.json(null);
+  if(url.includes('/rest/v1/appointments'))return Response.json([{business_id:'barber-id',staff:'Osnel',starts_at:'2026-12-01T17:00:00Z',ends_at:'2026-12-01T17:30:00Z',status:'confirmada',body:{time:'10:00',duration:30,name:'Private customer',phone:'Private phone'}}]);
+  if(url.includes('/rest/v1/rpc/jalo_book_v18')){const p=JSON.parse(options.body);assert.equal(p.p_customer,id);assert.equal(p.p_name,'Ana');assert.equal(p.p_phone,'526421234567');assert.equal(p.p_terms,'2026-10-09.1');return Response.json({id:'booking-id'});}
   throw new Error('Consulta inesperada: '+url);
  };
 }

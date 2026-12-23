@@ -60,6 +60,7 @@ function setup() {
       ]);
     if (url.includes("/rest/v1/user_preferences"))
       return Response.json([{ user_id: uid, terms_status: "accepted", terms_version: "2026-10-09.1" }]);
+    if (url.includes("/rest/v1/rpc/jalo_deposit_expire")) return Response.json(null);
     if (url.includes("/rest/v1/invoices") || url.includes("/rest/v1/appointments")) return Response.json([]);
     throw new Error("Unexpected backend request: " + url);
   };
@@ -125,4 +126,11 @@ test('una cuenta cliente autenticada no necesita confirmación de correo',async(
  setup();const previous=global.fetch;
  global.fetch=async(url,opts)=>url.endsWith('/auth/v1/user')?Response.json({id:uid,email:'client@example.com',email_confirmed_at:null}):previous(url,opts);
  const {actor}=await import('../server/db.js');const a=await actor(request('profile',{}));assert.equal(a.id,uid);assert.equal(a.role,'cliente');
+});
+test("acepta el dominio exacto de Vercel, no un Host falsificado",async()=>{
+ setup();const before=process.env.VERCEL_PROJECT_PRODUCTION_URL;process.env.VERCEL_PROJECT_PRODUCTION_URL='jalo-preview.vercel.app';
+ try{
+  const good=request('profile',{name:'Prueba'});good.headers.origin='https://jalo-preview.vercel.app';const x=response();await handler(good,x);assert.notEqual(x.status,403);
+  const bad=request('profile',{name:'Prueba'});bad.headers.origin='https://otro.vercel.app';bad.headers.host='otro.vercel.app';const y=response();await handler(bad,y);assert.equal(y.status,403);
+ }finally{if(before===undefined)delete process.env.VERCEL_PROJECT_PRODUCTION_URL;else process.env.VERCEL_PROJECT_PRODUCTION_URL=before;}
 });

@@ -1,3 +1,4 @@
+import {bookingArgs,catalogueVisible} from "../server/booking-rules.js";
 import { depositAction } from "../server/deposits.js";
 import { transferPayments } from "../server/transfer-payments.js";
 import { usernameAction } from "../server/usernames.js";
@@ -87,6 +88,7 @@ async function businessAccess(a, id) {
 async function blocked(b) {
   return (
     !b.approved ||
+    b.deleted_at ||
     b.manual_blocked ||
     (
       await db.list(
@@ -162,6 +164,10 @@ export default async function handler(req, res) {
         "https://jalocitas.com",
         "https://www.jalocitas.com",
       ]);
+      for (const value of [process.env.VERCEL_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,process.env.VERCEL_BRANCH_URL,...String(process.env.APP_ALLOWED_ORIGINS||"").split(",")]) {
+        if (!value?.trim()) continue;
+        try { const u=new URL(value.includes("://")?value.trim():"https://"+value.trim()); if (["https:","http:"].includes(u.protocol)) allowedOrigins.add(u.origin); } catch {}
+      }
       if (origin && !allowedOrigins.has(origin))
         return json(res, 403, { error: "Origen no autorizado" });
       if (req.headers["content-type"]?.split(";")[0] !== "application/json")
@@ -360,7 +366,7 @@ if (adminResult !== null) {
       const ids = own.map((b) => b.id);
       const isAdmin = a?.role === "creador",
         isBusiness = a?.role === "negocio";
-      const directory = live.filter(b => b.commission_enabled !== false);
+      const directory = live.filter(b => catalogueVisible(b));
       const visible = isAdmin ? all : isBusiness ? own : directory;
       await db.rpc("jalo_deposit_expire");
       const appts = await db.list(
@@ -676,13 +682,8 @@ if (a?.role === "cliente") {
     params.p_service = serviceIndex;
   }
 
-  await db.rpc("jalo_deposit_expire");
-  const deposit=await db.one('deposit_settings','business_id=eq.'+eq(params.p_business)+'&enabled=eq.true');
-  if(deposit){const result=await db.rpc('jalo_deposit_hold',{p_business:params.p_business,p_services:multiple?params.p_services:[params.p_service],p_staff:params.p_staff,p_date:params.p_date,p_time:params.p_time,p_name:params.p_name,p_phone:params.p_phone,p_notes:params.p_notes,p_customer:a.id,p_consent:params.p_consent});return json(res,201,result);}
-  const result = await db.rpc(
-    multiple ? "jalo_book_multi" : "jalo_book",
-    params
-  );
+  const result = await db.rpc("jalo_book_v18",bookingArgs(body,a,multiple?params.p_services:[params.p_service],visitor));
+  if(result.status!=="confirmada")return json(res,201,result);
 
   const row = await db.one(
     "appointments",
@@ -704,6 +705,9 @@ if (a?.role === "cliente") {
         try { const {syncParticipants}=await import("../server/calendar.js"); await syncParticipants(await db.one("appointments","id=eq."+eq(body.id))); } catch { console.error("Calendario: sincronización pendiente"); }
       }
       return json(res,200,{ok:true});
+    }
+    if (action === "appointment-action" && ["confirmar-domicilio","rechazar-domicilio"].includes(body.action)) {
+      required(a); await db.rpc("jalo_home_review",{p_id:body.id,p_actor:a.id,p_approve:body.action==="confirmar-domicilio"});return json(res,200,{ok:true});
     }
     if (action === "appointment-action") {
       await db.rpc("jalo_appointment_action", {

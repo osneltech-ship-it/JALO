@@ -1,0 +1,7 @@
+/* Reutiliza los colores y controles de JALO. */
+.jalo-contact-settings{display:grid;gap:.7rem;margin:.75rem 0 1rem;padding: .8rem;border:1px solid var(--line,#d8ded9);border-radius:12px}
+#jalo-book-v18 #jalo-home-fields{margin:.6rem 0}
+#jalo-home-fields[hidden],.client-sidebar [hidden],.client-bottom [hidden],.client-content [hidden],.client-top [hidden]{display:none!important}
+.jd-contact{display:flex;flex-wrap:wrap;gap:.6rem}
+.jb2-settings-card button+button{margin-top:.65rem}
+#jalo-proof-state{overflow-wrap:anywhere}

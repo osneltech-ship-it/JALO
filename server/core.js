@@ -1,3 +1,4 @@
+import {normalizeContacts} from "./whatsapp-contacts.js";
 import crypto from "node:crypto";
 import { normalizeWeeklyHours } from "./week-hours.js";
 import { normalizeSocialLinks } from "./social-links.js";
@@ -59,6 +60,9 @@ export function publicBusiness(row) {
         "socialLinks",
         "description",
         "phone",
+        "whatsapp2",
+        "whatsappLabel",
+        "whatsapp2Label",
         "staff",
         "services",
         "reward",
@@ -89,6 +93,7 @@ export function privateBusiness(row) {
     approved: row.approved,
     ownerId: row.owner_id,
     setupPending: row.body.setupPending === true,
+    whatsappAlerts: row.body.whatsappAlerts || "primary",
     whatsappConsent: row.body.whatsappConsent || false,
   };
 }
@@ -177,7 +182,7 @@ export function cleanBusiness(input, old = {}, { allowEmptyServices = false } = 
       throw new Error("Color inválido");
     b[k] = input[k];
   }
-  b.phone = input.phone ? phone(input.phone) : "";
+  Object.assign(b,normalizeContacts(input,input.phone ?? old.phone,old));
   b.whatsappConsent = input.whatsappConsent === true;
   b.staff = [
     ...new Set((input.staff || []).map((s) => text(s, 80)).filter(Boolean)),
@@ -192,7 +197,8 @@ export function cleanBusiness(input, old = {}, { allowEmptyServices = false } = 
       !text(s.name, 100)
     )
       throw new Error("Servicio inválido");
-    return { name: text(s.name, 100), price: cents(s.price) / 100, duration, ...(s.category ? {category:text(s.category,80)} : {}), ...(s.serviceName ? {serviceName:text(s.serviceName,100)} : {}), ...(s.option ? {option:text(s.option,60)} : {}) };
+    const modality=s.modality??"local"; if(!["local","domicilio","ambos"].includes(modality))throw Error("Modalidad de servicio inválida");
+    return { modality, name: text(s.name, 100), price: cents(s.price) / 100, duration, ...(s.category ? {category:text(s.category,80)} : {}), ...(s.serviceName ? {serviceName:text(s.serviceName,100)} : {}), ...(s.option ? {option:text(s.option,60)} : {}) };
   });
   if (!b.services.length && !allowEmptyServices) throw new Error("Agrega al menos un servicio");
   const h = input.hours;
