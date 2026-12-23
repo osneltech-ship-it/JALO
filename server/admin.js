@@ -1,7 +1,7 @@
 import {retireAccount,releasePreviouslyDeleted} from './account-removal.js';
 import crypto from "node:crypto";
 import * as db from "./db.js";
-import { cleanBusiness, dateOnly } from "./core.js";
+import { cleanBusiness } from "./core.js";
 import { businessPlan } from "./business-workflow.js";
 
 const enc = value => encodeURIComponent(String(value));
@@ -182,16 +182,17 @@ export async function adminAction(action, body, actor) {
     if (body.paid !== true) fail("Confirma que recibiste el pago de apertura");
     const digits = String(body.phone || "").replace(/\D/g, "");
     const password = String(body.password || "");
+    const reuse = body.quickSetup === true && body.reuseAccount === true;
 
     if (!/^\d{10}$/.test(digits)) {
       fail("El teléfono debe tener 10 dígitos");
     }
 
-    if (
+    if (!reuse && (
       password.length < 12 ||
       password.length > 128 ||
       password !== body.repeat
-    ) {
+    )) {
       fail("Revisa la contraseña provisional y su confirmación");
     }
 
@@ -228,52 +229,49 @@ export async function adminAction(action, body, actor) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Correo de acceso inválido");
     const businessId = "negocio-" + crypto.randomUUID();
 
-    await releasePreviouslyDeleted(email,actor);
-    const created = await db.request("/auth/v1/admin/users", {
-      method: "POST",
-      body: {
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { name: clean.name },
-      },
-    });
-
-    const account = created.user || created;
-
-    if (!account?.id) fail("No se confirmó la cuenta", 503);
-
-    const today = dateOnly();
     const opening = (await db.one("settings", "id=eq.1")).annual_cents;
-
+    let account;
+    let stage = "buscar cuenta";
     try {
-      await db.rpc(quick ? "jalo_admin_create_business_quick" : "jalo_admin_create_business", {
-        p_actor: actor.id,
-        p_user: account.id,
-        p_business: businessId,
-        p_body: clean,
-        p_monthly: businessPlan(clean.cat).total,
-        p_opening: opening,
+    if (reuse) {
+      const id = await db.rpc("jalo_admin_find_account", {p_actor: actor.id, p_email: email});
+      if (!id) fail("No existe una cuenta con ese correo. Desmarca vincular cuenta existente.");
+      account = {id};
+    } else {
+      stage = "liberar correo retirado";
+      await releasePreviouslyDeleted(email,actor);
+      stage = "buscar correo";
+      const existingId = await db.rpc("jalo_admin_find_account", {p_actor: actor.id, p_email: email});
+      if (existingId) fail("Ya existe una cuenta con ese correo. Si pertenece al propietario, usa Vincular cuenta existente.", 409);
+      stage = "crear cuenta Auth";
+      const created = await db.request("/auth/v1/admin/users", {
+        method: "POST", body: {email, password, email_confirm: true, user_metadata: {name: clean.name}},
+      });
+      account = created.user || created;
+    }
+    } catch (error) {
+      throw Object.assign(new Error("ALTA-DIAG: " + stage + ": " + error.message), {status: error.status || 500});
+    }
+    if (!account?.id) fail("No se confirmó la cuenta", 503);
+    try {
+      await db.rpc(quick ? "jalo_admin_create_business_quick_v2" : "jalo_admin_create_business", {
+        p_actor: actor.id, p_user: account.id, p_business: businessId, p_body: clean,
+        p_monthly: businessPlan(clean.cat).total, p_opening: opening,
+        ...(quick ? {p_existing: reuse} : {}),
       });
     } catch (error) {
-      // Verifica si hubo confirmación tardía de la transacción.
-      const existing = await db.one(
-        "businesses", "id=eq." + enc(businessId)
-      );
-
-      if (!existing) {
-        await db.request("/auth/v1/admin/users/" + account.id, {
-          method: "DELETE",
-        });
-
-        throw error;
-      }
+      // Nunca borrar Auth: puede tener perfil, alias y otras referencias.
+      // Si el alta falló, la cuenta cliente puede recuperarse mediante vinculación explícita.
+      let existing;
+      try { existing = await db.one("businesses", "id=eq." + enc(businessId)); } catch { throw Object.assign(new Error("ALTA-DIAG: RPC " + (quick ? "quick_v2" : "original") + ": " + error.message), {status: error.status || 500}); }
+      if (!existing) throw Object.assign(new Error("ALTA-DIAG: RPC " + (quick ? "quick_v2" : "original") + ": " + error.message), {status: error.status || 500});
     }
 
     return {
       ok: true,
       businessId,
       username: email,
+      reusedAccount: reuse,
     };
   }
 
