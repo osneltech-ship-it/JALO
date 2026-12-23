@@ -5,3 +5,80 @@
 .jd-contact{display:flex;flex-wrap:wrap;gap:.6rem}
 .jb2-settings-card button+button{margin-top:.65rem}
 #jalo-proof-state{overflow-wrap:anywhere}
+
+
+/* Contacto del perfil · cómodo al tacto, legible y consistente con la ficha de JALO. */
+.jd-profile .jd-contact.jcontact-panel{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+ padding:9px 13px 14px;margin:0;color:#183a2b;
+}
+.jd-profile .jcontact-panel:empty{display:none}
+.jd-profile .jcontact-panel .jcontact-wa-list{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;min-width:0;
+}
+.jd-profile .jd-contact.jcontact-panel .jcontact-card{
+ --jcontact-accent:#235e43;display:grid;grid-template-columns:42px minmax(0,1fr) 18px;
+ align-items:center;gap:11px;min-width:0;min-height:68px;padding:11px 12px;
+ border:1px solid #d8e7dc;border-radius:13px;background:#fff;color:#1a3b29;
+ font-size:14px;line-height:1.3;text-decoration:none;
+ box-shadow:0 2px 6px #133e2510;transition:background-color .15s,border-color .15s,box-shadow .15s;
+ -webkit-tap-highlight-color:#07805214;touch-action:manipulation;
+}
+.jd-profile .jd-contact.jcontact-panel .jcontact-map{
+ background:#f7fafc;border-color:#dce6ee;--jcontact-accent:#266098;
+}
+.jd-profile .jd-contact.jcontact-panel .jcontact-whatsapp{
+ background:#eef8f1;border-color:#d0e8d8;--jcontact-accent:#167344;
+}
+.jd-profile .jcontact-panel .jcontact-mark{
+ display:grid;place-items:center;width:42px;height:42px;
+ border-radius:12px;flex-shrink:0;
+}
+.jd-profile .jcontact-panel .jcontact-mark svg{display:block;width:27px;height:27px}
+.jd-profile .jcontact-panel .jcontact-map-mark{
+ background:white;border:1px solid #e2eaf0;
+}
+.jd-profile .jcontact-panel .jcontact-map-mark svg{width:25px;height:29px}
+.jd-profile .jcontact-panel .jcontact-wa-mark{
+ color:#fff;background:#168b4b;
+}
+.jd-profile .jcontact-panel .jcontact-text{
+ min-width:0;display:grid;gap:3px;white-space:normal;overflow-wrap:anywhere;
+}
+.jd-profile .jcontact-panel .jcontact-text strong{
+ display:block;color:#1e3d2d;font-size:14px;font-weight:750;letter-spacing:-.1px;
+}
+.jd-profile .jcontact-panel .jcontact-text small{
+ display:block;color:#456353;font-size:12px;font-weight:500;line-height:1.35;
+}
+.jd-profile .jcontact-panel .jcontact-map-provider{color:#285d90!important}
+.jd-profile .jcontact-panel .jcontact-address{color:#53677b!important}
+.jd-profile .jcontact-panel .jcontact-arrow{
+ width:17px;height:17px;justify-self:end;color:var(--jcontact-accent);
+}
+.jd-profile .jd-contact.jcontact-panel .jcontact-call{
+ display:inline-flex;align-items:center;justify-self:start;gap:7px;
+ min-height:44px;padding:7px 10px;color:#285b41;font-size:12px;font-weight:600;
+ text-decoration:underline;text-underline-offset:3px;border-radius:9px;
+}
+.jd-profile .jcontact-panel .jcontact-call svg{width:16px;height:16px}
+.jd-profile .jcontact-panel a:focus-visible{outline:2px solid #0c7352;outline-offset:3px}
+.jd-profile .jcontact-panel .jcontact-card:active{background:#e4f1e9;border-color:#95c0a5}
+@media (hover:hover){
+ .jd-profile .jd-contact.jcontact-panel .jcontact-card:hover{
+  border-color:var(--jcontact-accent);box-shadow:0 4px 14px #124b2720;
+ }
+ .jd-profile .jcontact-panel .jcontact-call:hover{background:#f0f7f2}
+}
+@media (min-width:600px){
+ .jd-profile .jd-contact.jcontact-panel{padding:10px 18px 16px;gap:10px}
+}
+@media (max-width:350px){
+ .jd-profile .jd-contact.jcontact-panel .jcontact-card{
+  grid-template-columns:38px minmax(0,1fr) 16px;padding:10px;gap:8px;
+ }
+ .jd-profile .jcontact-panel .jcontact-mark{width:38px;height:38px}
+}
+@media (prefers-reduced-motion:reduce){
+ .jd-profile .jd-contact.jcontact-panel .jcontact-card{transition:none}
+}

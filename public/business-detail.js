@@ -22,11 +22,34 @@
     t.content.querySelector('.market-cover')?.insertAdjacentHTML('beforeend',badge(b.id));
     return t.innerHTML;
   };
-  function mapURL(b) {
-    const valid = b.lat!==null && b.lat!==undefined && b.lng!==null && b.lng!==undefined && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
-    const query=valid ? `${Number(b.lat)},${Number(b.lng)}` : `${b.address || b.name}, Navojoa, Sonora, México`;
-    return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
+  // Mismo componente en la ficha pública, el enlace directo y la vista previa del negocio.
+  const contactArrow = '<svg class="jcontact-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+  const whatsappMark = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M20.8 11.8a8.8 8.8 0 0 1-13 7.7L3 21l1.5-4.6a8.8 8.8 0 1 1 16.3-4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path fill="currentColor" d="M8.2 7.4c.3-.4.6-.5 1.1-.5h.4c.2 0 .4.1.5.4l.9 2c.1.3.1.5-.1.7l-.7.8c-.2.2-.2.4 0 .6.8 1.3 1.7 2.1 3 2.8.2.1.4.1.6-.1l.9-1c.2-.2.4-.3.7-.1l1.9.9c.3.1.5.2.5.5 0 .5-.3 1.3-.8 1.7-.5.4-1.1.6-1.8.5-1.1-.1-2.5-.7-4-1.9-1.6-1.3-2.7-2.9-3.2-4.2-.4-1.1-.3-2.2.1-3.1Z"/></svg>';
+  const mapsMark = '<svg viewBox="0 0 28 32" aria-hidden="true" focusable="false"><path fill="#4285f4" d="M14 1C7.4 1 2 6.4 2 13c0 6.7 6.5 12 10.2 17.2.9 1.3 2.7 1.3 3.6 0C19.5 25 26 19.7 26 13 26 6.4 20.6 1 14 1Z"/><path fill="#34a853" d="M22.6 4.6 8.3 20.8c1.4 1.8 2.8 3.6 4.1 5.3L25.6 10a12 12 0 0 0-3-5.4Z"/><path fill="#fbbc04" d="m2.2 10.6 8.5 7.5-3.8 4.3C3.4 18.4 1.6 15 2 12c0-.5.1-.9.2-1.4Z"/><path fill="#ea4335" d="M14 1a12 12 0 0 0-11.8 9.6l8.5 7.5L22.6 4.6A12 12 0 0 0 14 1Z"/><circle cx="14" cy="12.8" r="4.5" fill="#fff"/></svg>';
+  function contactPhone(value) {
+    let n=String(value??'').replace(/\D/g,'');
+    if(n.length===10)n='52'+n;
+    if(/^521\d{10}$/.test(n))n='52'+n.slice(-10);
+    return /^52\d{10}$/.test(n)?n:'';
   }
+  function contactMap(b) {
+    const isCoordinate=(v,limit)=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=limit;
+    const address=String(b.address||'').trim();
+    const locality=[b.city||'Navojoa',b.state||'Sonora','México'].map(v=>String(v).trim()).filter(Boolean).join(', ');
+    const coordinates=isCoordinate(b.lat,90)&&isCoordinate(b.lng,180);
+    const destination=coordinates?`${Number(b.lat)},${Number(b.lng)}`:address?`${address}, ${locality}`:'';
+    return {url:destination?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination):'',address:address||'Ubicación del negocio'};
+  }
+  window.jaloContactMarkup = function(b) {
+    const map=contactMap(b), name=String(b.name||'el negocio');
+    const first=contactPhone(b.phone), second=contactPhone(b.whatsapp2);
+    const contacts=[[first,b.whatsappLabel||'Reservaciones'],[second,b.whatsapp2Label||'Información']]
+      .filter(([number],index,all)=>number&&all.findIndex(([other])=>other===number)===index);
+    const whatsapp=contacts.map(([number,label])=>`<a class="jcontact-card jcontact-whatsapp" href="https://wa.me/${number}" target="_blank" rel="noopener noreferrer" aria-label="${esc('Enviar WhatsApp: '+label+' de '+name)}"><span class="jcontact-mark jcontact-wa-mark">${whatsappMark}</span><span class="jcontact-text"><strong>Enviar WhatsApp</strong><small>${esc(label)}</small></span>${contactArrow}</a>`).join('');
+    // La llamada sigue disponible como acción secundaria. No mostramos enlaces inválidos.
+    const call=first||(/^\+?\d{11,15}$/.test(String(b.phone||'').replace(/[\s().-]/g,''))?String(b.phone).replace(/\D/g,''):'');
+    return `<div class="jd-contact jcontact-panel" aria-label="Ubicación y contacto">${map.url?`<a class="jcontact-card jcontact-map jd-map-link" href="${esc(map.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc('Cómo llegar a '+name+' en Google Maps')}"><span class="jcontact-mark jcontact-map-mark">${mapsMark}</span><span class="jcontact-text"><strong>Cómo llegar</strong><small class="jcontact-map-provider">Google Maps</small><small class="jcontact-address">${esc(map.address)}</small></span>${contactArrow}</a>`:''}${whatsapp?`<div class="jcontact-wa-list">${whatsapp}</div>`:''}${call?`<a class="jcontact-call" href="tel:+${call}">${icon('phone')} Llamar al negocio</a>`:''}</div>`;
+  };
   window.jaloPublicProfileMarkup = function(b){const id=b.id,photos=[...new Set([b.banner,...(b.gallery || [])].filter(Boolean))];return `<section class="jd-profile">
       <div class="jd-gallery" aria-label="Fotos de ${esc(b.name)}">
         <div class="jd-photo-track">${photos.length ? photos.map((url,i) => `<img src="${esc(url)}" alt="${esc(b.name)} · fotografía ${i+1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('') : '<div class="jd-photo-placeholder">JALO</div>'}</div>
@@ -39,7 +62,7 @@
         <button class="jd-share" type="button" aria-label="Compartir negocio">${icon('share')}</button>
       </div>
       <p class="jd-description">${esc(b.description || '')}</p>
-      <div class="jd-contact"><a class="jd-map-link" href="${esc(mapURL(b))}" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación en Google Maps">${icon('pin')}${esc(b.address || 'Navojoa')} ↗</a>${b.phone ? `<a href="tel:${esc(b.phone)}">${icon('phone')} Llamar</a>` : ''}${/^52\d{10}$/.test(String(b.phone).replace(/\D/g,"")) ? ` <a href="https://wa.me/${String(b.phone).replace(/\D/g,"")}" target="_blank" rel="noopener noreferrer">WhatsApp · ${esc(b.whatsappLabel||"Reservaciones")}</a>` : ""}${/^52\d{10}$/.test(String(b.whatsapp2||"")) ? ` <a href="https://wa.me/${b.whatsapp2}" target="_blank" rel="noopener noreferrer">WhatsApp · ${esc(b.whatsapp2Label||"Información")}</a>` : ""}</div>
+      ${window.jaloContactMarkup(b)}
       <div class="jd-customer-rating" id="jd-top-rating"></div>
     </section>`;};
   function showDetail(id) {
