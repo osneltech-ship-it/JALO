@@ -760,6 +760,12 @@ if (a?.role === "cliente") {
       }
 
       const clean = cleanBusiness(body, existing?.body || {});
+      const completingSetup = existing?.body?.setupPending === true;
+      if (completingSetup && (!clean.address || !clean.description || !clean.phone)) throw new Error("Completa dirección, descripción y teléfono para publicar el negocio");
+      if (completingSetup) {
+        const charge = await db.one("business_charges", "business_id=eq." + eq(existing.id) + "&kind=eq.apertura");
+        if (!charge || charge.status !== "pagado") throw new Error("Primero valida el pago de apertura");
+      }
       const settings = await db.one("settings", "id=eq.1");
       const id =
         existing?.id ||
@@ -781,7 +787,7 @@ if (a?.role === "cliente") {
         approved:
           a.role === "creador"
             ? body.approved !== false
-            : existing?.approved || false,
+            : completingSetup || existing?.approved || false,
         manual_blocked:
           a.role === "creador"
             ? body.manualBlocked === true

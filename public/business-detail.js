@@ -190,7 +190,7 @@
         if(!daily.closed) for(let m=open;m+duration<=close;m+=15){
           const time=`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
           const blocked=(result.busy || []).some(a=>a.staff===staff && m<minutes(a.time)+Number(a.duration) && m+duration>minutes(a.time));
-          if(!blocked && Date.parse(`${date}T${time}:00-07:00`)>Date.now())slots.push(time);
+          if(window.jaloFitsHours(daily,m,duration) && !blocked && Date.parse(`${date}T${time}:00-07:00`)>Date.now())slots.push(time);
         }
         form.elements.time.innerHTML=slots.length ? '<option value="">Selecciona un horario</option>'+slots.map(t=>`<option>${t}</option>`).join('') : '<option value="">No hay horarios para estos servicios</option>';
       }catch(error){if(seq===request && form.isConnected)form.elements.time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(error);}

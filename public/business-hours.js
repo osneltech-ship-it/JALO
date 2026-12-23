@@ -10,20 +10,20 @@
   }
   const minute=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))?Number(value.slice(0,2))*60+Number(value.slice(3)):null;
   function dayHours(hours,day){
-    if(hours?.weekly){const row=hours.weekly[String(day)];if(!row || row.closed)return {closed:true};const open=minute(row.open),close=minute(row.close);return open===null||close===null?null:{open,close};}
+    if(hours?.weekly){const row=hours.weekly[String(day)];if(!row || row.closed)return {closed:true};const open=minute(row.open),close=minute(row.close);return open===null||close===null?null:{open,close,breakStart:minute(row.breakStart),breakEnd:minute(row.breakEnd)};}
     if(!hours || !Array.isArray(hours.days))return null;
     if(!hours.days.map(Number).includes(day))return {closed:true};
     const open=minute(hours.open),close=minute(hours.close);
     return open===null||close===null?null:{open,close};
   }
   function timeLabel(m){return `${m%720<60?12:Math.floor((m%720)/60)}:${String(m%60).padStart(2,'0')} ${m<720?'a. m.':'p. m.'}`;}
-  function label(row){return !row?'Sin horario publicado':row.closed?'Cerrado':row.open===row.close?'Abierto 24 horas':`${timeLabel(row.open)} – ${timeLabel(row.close)}${row.close<row.open?' · día siguiente':''}`;}
+  function label(row){return !row?'Sin horario publicado':row.closed?'Cerrado':row.open===row.close?'Abierto 24 horas':`${timeLabel(row.open)} – ${row.breakStart!=null?timeLabel(row.breakStart)+" / "+timeLabel(row.breakEnd)+" – ":""}${timeLabel(row.close)}${row.close<row.open?' · día siguiente':''}`;}
   function status(hours,now){
     const row=dayHours(hours,now.day),previous=dayHours(hours,(now.day+6)%7);
     if(!row)return {text:'Horario por confirmar',kind:'unknown'};
     if(previous && !previous.closed && previous.close<previous.open && now.minute<previous.close)return {text:'Abierto ahora',kind:'open'};
     const open=!row.closed && (row.open===row.close || (row.close>row.open?now.minute>=row.open&&now.minute<row.close:now.minute>=row.open));
-    return {text:open?'Abierto ahora':'Cerrado ahora',kind:open?'open':'closed'};
+    return {text:open && (row.breakStart==null||now.minute<row.breakStart||now.minute>=row.breakEnd)?'Abierto ahora':'Cerrado ahora',kind:open && (row.breakStart==null||now.minute<row.breakStart||now.minute>=row.breakEnd)?'open':'closed'};
   }
   function render(b,expanded){
     const now=localNow(),state=status(b.hours,now),today=dayHours(b.hours,now.day);

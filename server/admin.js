@@ -195,7 +195,8 @@ export async function adminAction(action, body, actor) {
       fail("Revisa la contraseña provisional y su confirmación");
     }
 
-    const services = Array.isArray(body.services)
+    const quick = body.quickSetup === true;
+    const services = quick ? [] : Array.isArray(body.services)
       ? body.services
       : [];
 
@@ -207,7 +208,7 @@ export async function adminAction(action, body, actor) {
       fg: "#ffffff",
       address: body.address,
       city: body.city, state: body.state,
-      description: body.name,
+      description: quick ? "" : body.name,
       phone: "52" + digits,
       staff: Array.isArray(body.staff) ? body.staff : ["Profesional"],
       services,
@@ -220,7 +221,8 @@ export async function adminAction(action, body, actor) {
       reward: "",
       goal: 6,
       vatRate: null,
-    });
+    }, {}, { allowEmptyServices: quick });
+    if (quick) clean.setupPending = true;
 
     const email = String(body.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Correo de acceso inválido");
@@ -245,7 +247,7 @@ export async function adminAction(action, body, actor) {
     const opening = (await db.one("settings", "id=eq.1")).annual_cents;
 
     try {
-      await db.rpc("jalo_admin_create_business", {
+      await db.rpc(quick ? "jalo_admin_create_business_quick" : "jalo_admin_create_business", {
         p_actor: actor.id,
         p_user: account.id,
         p_business: businessId,

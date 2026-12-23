@@ -88,6 +88,7 @@ export function privateBusiness(row) {
     manualBlocked: row.manual_blocked,
     approved: row.approved,
     ownerId: row.owner_id,
+    setupPending: row.body.setupPending === true,
     whatsappConsent: row.body.whatsappConsent || false,
   };
 }
@@ -153,7 +154,7 @@ export function guestIdentity(req, res) {
     );
   return id;
 }
-export function cleanBusiness(input, old = {}) {
+export function cleanBusiness(input, old = {}, { allowEmptyServices = false } = {}) {
   const b = {};
   for (const [key, max] of Object.entries({
     name: 80,
@@ -193,7 +194,7 @@ export function cleanBusiness(input, old = {}) {
       throw new Error("Servicio inválido");
     return { name: text(s.name, 100), price: cents(s.price) / 100, duration, ...(s.category ? {category:text(s.category,80)} : {}), ...(s.serviceName ? {serviceName:text(s.serviceName,100)} : {}), ...(s.option ? {option:text(s.option,60)} : {}) };
   });
-  if (!b.services.length) throw new Error("Agrega al menos un servicio");
+  if (!b.services.length && !allowEmptyServices) throw new Error("Agrega al menos un servicio");
   const h = input.hours;
   if (
     !h ||

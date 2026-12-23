@@ -277,7 +277,7 @@ function adminCreateBusinessForm() {
     <span class="eyebrow">ALTA DIRECTA · ADMINISTRACIÓN</span>
     <h2>Crear negocio y cuenta</h2>
 
-    <p class="small">Alta directa: confirma que recibiste la transferencia de apertura. El negocio quedará activo inmediatamente.</p>
+    <p class="small">Alta directa: confirma que recibiste la transferencia de apertura. La cuenta quedará activa inmediatamente; el perfil se publicará al completar sus datos.</p>
     <form id="ja-create-business">
       <label>Nombre del negocio
         <input name="name" required maxlength="80">
@@ -295,30 +295,8 @@ function adminCreateBusinessForm() {
         >
       </label>
 
-      <label>Dirección
-        <input name="address" required maxlength="180">
-      </label>
-
-      <div class="form-row"><label>Ciudad<input name="city" required value="Navojoa" maxlength="80"></label><label>Estado<input name="state" required value="Sonora" maxlength="80"></label></div>
-      <label>Profesionales (separados por coma)<input name="staff" required value="Profesional"></label>
-      <div class="form-row"><label>Abre<input name="open" type="time" required value="09:00"></label><label>Cierra<input name="close" type="time" required value="19:00"></label></div>
-      <label>Días de atención<select name="days"><option value="1,2,3,4,5,6">Lunes a sábado</option><option value="1,2,3,4,5">Lunes a viernes</option><option value="0,1,2,3,4,5,6">Todos los días</option></select></label>
-      <label>Categoría
-        <select name="category">
-          <option>Barberías</option>
-          <option>SPA</option>
-          <option>Consultorios</option>
-          <option>Otros</option>
-        </select>
-      </label>
-
-      <label>Servicios iniciales: nombre | precio MXN | minutos
-        <textarea
-          name="services"
-          required
-          placeholder="Corte de cabello | 150 | 30"
-        ></textarea>
-      </label>
+      <label>Categoría<select name="category"><option>Barberías</option><option>SPA</option><option>Consultorios</option><option>Otros</option></select></label>
+      <p class="small">El propietario completará su dirección, descripción, servicios, personal y horarios al entrar. También podrás editarlos desde administración.</p>
 
       ${wfPasswordField("ja-password", "Contraseña provisional")}
       ${wfPasswordField("ja-repeat", "Confirmar contraseña provisional")}
@@ -331,14 +309,12 @@ function adminCreateBusinessForm() {
       <label class="inline-check"><input type="checkbox" name="paid" required> Confirmo que recibí el pago de apertura por transferencia.</label>
       <p id="ja-create-error" role="alert"></p>
       <button class="primary full" type="submit">
-        Crear negocio y activar
+        Crear cuenta de negocio
       </button>
     </form>
   `);
 
   const form = document.getElementById("ja-create-business");
-  const legacy=form.querySelector("[name=services]"); legacy.required=false; legacy.closest("label").hidden=true; const catalog=document.createElement("section");catalog.id="ja-create-catalog";legacy.closest("label").after(catalog);jaloCatalogEditor(catalog,[]);
-
   form.onsubmit = async event => {
     event.preventDefault();
 
@@ -348,30 +324,13 @@ function adminCreateBusinessForm() {
     try {
       const fields = new FormData(form);
 
-      const services = form.querySelector("#ja-create-catalog") ? jaloReadCatalog(form.querySelector("#ja-create-catalog")) : String(fields.get("services"))
-        .split("\n")
-        .filter(line => line.trim())
-        .map(line => {
-          const [name, price, duration] = line.split("|");
-
-          return {
-            name: (name || "").trim(),
-            price: Number(price),
-            duration: Number(duration),
-          };
-        });
-
       const result = await adminCall("create-business", {
         paid: fields.get("paid") === "on",
         name: fields.get("name"),
         phone: fields.get("phone"),
         email: fields.get("email"),
-        address: fields.get("address"),
         category: fields.get("category"),
-        city: fields.get("city"), state: fields.get("state"),
-        staff: String(fields.get("staff")).split(",").map(x=>x.trim()),
-        hours: {open:fields.get("open"),close:fields.get("close"),days:String(fields.get("days")).split(",").map(Number)},
-        services,
+        quickSetup: true,
         password: document.getElementById("ja-password").value,
         repeat: document.getElementById("ja-repeat").value,
       });
@@ -389,7 +348,7 @@ function adminCreateBusinessForm() {
           Deberá cambiarla al ingresar.
         </p>
         <p>
-          La apertura quedó registrada como pagada y el negocio está activo.
+          La apertura quedó registrada como pagada. El propietario puede completar el perfil para publicarlo.
         </p>
       `);
     } catch (error) {

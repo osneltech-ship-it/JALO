@@ -28,7 +28,7 @@ cloudBusinessEditor=function(id,section='identity'){
  const form=document.getElementById('cloudbusiness'),b=find(id);if(!form||!b)return result;
  form.classList.add('jbp-editor','jb3-editor');
  if(!form.querySelector('#jalo-business-city')){const wrapper=document.createElement('div');wrapper.className='jalo-business-location';wrapper.innerHTML=`<label>Ciudad<input id="jalo-business-city" required maxlength="80" value="${e(b.city || 'Navojoa')}"></label><label>Estado<input id="jalo-business-state" required maxlength="80" value="${e(b.state || 'Sonora')}"></label>`;form.querySelector('#caddress').before(wrapper);}
- form.querySelectorAll('.jbp-editor-heading').forEach(h=>h.remove());if(b.approved)form.querySelectorAll('.notice').forEach(n=>{if(n.textContent.includes('requerirá aprobación'))n.remove();});
+ form.querySelectorAll('.jbp-editor-heading').forEach(h=>h.remove());if(b.approved||b.setupPending)form.querySelectorAll('.notice').forEach(n=>{if(n.textContent.includes('requerirá aprobación'))n.remove();});
  const definitions=[['identity','Información del negocio'],['media','Logo, portada y fotografías'],['location','Ubicación y contacto'],['team','Profesionales y servicios'],['hours','Horario de atención'],['loyalty','Tarjeta de fidelidad']];
  const nodes=[...form.childNodes];let current='identity';const groups=Object.fromEntries(definitions.map(([key,title])=>{const d=document.createElement('details');d.className='jb3-editor-section';d.id='jb3-editor-'+key;d.open=key===section;d.innerHTML=`<summary>${title}</summary><div class="jb3-editor-fields"></div>`;return [key,d];}));
  form.replaceChildren();
