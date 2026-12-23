@@ -17,7 +17,7 @@ test('los dos WhatsApps tienen destino y propósito independientes',()=>{
  assert.match(html,/<small>Citas<\/small>/);
  assert.match(html,/<small>Información<\/small>/);
  assert.match(html,/href="tel:\+526421111111"/);
- assert.equal((html.match(/>Enviar WhatsApp</g)||[]).length,2);
+ assert.equal((html.match(/>WhatsApp</g)||[]).length,2);
 });
 test('Maps usa la dirección real y la ciudad del negocio, con enlace a indicaciones',()=>{
  const html=markup(b);
