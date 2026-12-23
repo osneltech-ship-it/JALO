@@ -298,13 +298,15 @@ function adminCreateBusinessForm() {
       <label>Categoría<select name="category"><option>Barberías</option><option>SPA</option><option>Consultorios</option><option>Otros</option></select></label>
       <p class="small">El propietario completará su dirección, descripción, servicios, personal y horarios al entrar. También podrás editarlos desde administración.</p>
 
+      <label class="inline-check"><input type="checkbox" name="reuseAccount"> Vincular cuenta existente (confirmo que pertenece al propietario y que autorizó la vinculación).</label>
+      <div id="ja-new-password">
       ${wfPasswordField("ja-password", "Contraseña provisional")}
       ${wfPasswordField("ja-repeat", "Confirmar contraseña provisional")}
 
       <p class="small">
         El propietario deberá cambiarla al iniciar sesión.
         La cuenta no requiere código de activación.
-      </p>
+      </p></div>
 
       <label class="inline-check"><input type="checkbox" name="paid" required> Confirmo que recibí el pago de apertura por transferencia.</label>
       <p id="ja-create-error" role="alert"></p>
@@ -315,6 +317,11 @@ function adminCreateBusinessForm() {
   `);
 
   const form = document.getElementById("ja-create-business");
+  const reuse = form.elements.reuseAccount;
+  reuse.onchange = () => {
+    document.getElementById("ja-new-password").hidden = reuse.checked;
+    for (const id of ["ja-password", "ja-repeat"]) document.getElementById(id).disabled = reuse.checked;
+  };
   form.onsubmit = async event => {
     event.preventDefault();
 
@@ -331,6 +338,7 @@ function adminCreateBusinessForm() {
         email: fields.get("email"),
         category: fields.get("category"),
         quickSetup: true,
+        reuseAccount: reuse.checked,
         password: document.getElementById("ja-password").value,
         repeat: document.getElementById("ja-repeat").value,
       });
@@ -344,8 +352,7 @@ function adminCreateBusinessForm() {
         <h2>Negocio creado</h2>
         <p>Usuario: <strong>${esc(result.username)}</strong></p>
         <p>
-          Entrega al propietario la contraseña provisional que elegiste.
-          Deberá cambiarla al ingresar.
+          ${result.reusedAccount ? "El propietario conserva su contraseña actual." : "Entrega al propietario la contraseña provisional que elegiste. Deberá cambiarla al ingresar."}
         </p>
         <p>
           La apertura quedó registrada como pagada. El propietario puede completar el perfil para publicarlo.
