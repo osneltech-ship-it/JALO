@@ -1,3 +1,6 @@
+
+
+
 # JALO · TRADELE Fisioterapia
 
 Parche para **JALO(20261224-060142).zip**. Copia el contenido del ZIP en la raíz de tu proyecto JALO, donde está package.json. No borres otros archivos. No sustituye el módulo de WhatsApp, las tarifas ni los horarios de otros negocios. **Instalar no activa la conexión.**

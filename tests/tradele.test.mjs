@@ -268,3 +268,15 @@ test('consultar el mes futuro no crea una pestaña; al guardar se crea sólo una
   assert.equal(value(sim.tabs.get('MAYO 2027'),11,3).formattedValue,'No copiar');
   assert.equal(value(sim.tabs.get('JUNIO 2027'),11,3).formattedValue,undefined);
 });
+
+test('los nombres completos de la agenda real apuntan sólo a sus propias filas',()=>{
+  const names=['Edgar Gámez','Dulce Millan','Manuel López'];
+  assert.deepEqual(names.map(professional),[0,1,2]);
+  assert.deepEqual([' Edgar  Gámez ','DULCE MILLÁN','Manuel Lopez'].map(professional),[0,1,2]);
+  assert.deepEqual(['Edgar García','Dulce Sol','Manuel Pérez','Edgar Gámez Jr.'].map(professional),[-1,-1,-1,-1]);
+  const tab=sheet();
+  set(tab,11,3,'Ocupado');
+  const windows=availableWindows(options.map((o,i)=>({...o,staff:names[i]})),grid(tab,may));
+  assert.deepEqual(windows.map(w=>w.windows.some(x=>x.start==='09:00')),[false,true,true]);
+  assert.deepEqual(windows.map(w=>w.windows.some(x=>x.start==='09:15')),[false,false,false]);
+});

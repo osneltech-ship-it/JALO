@@ -10,9 +10,17 @@ export function fail(code) {
   err.status = 503;
   throw err;
 }
+// La agenda usa tres filas fijas. Admitir sólo los nombres cortos y los
+// nombres completos vistos en el perfil de TRADELE. No adivinar por prefijo.
 export function professional(name) {
-  const n=String(name||'').trim().toLowerCase();
-  return n==='edga'||n==='edgar' ? 0 : n==='dulce' ? 1 : n==='manuel' ? 2 : -1;
+  const n=String(name||'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()
+    .replace(/[áéíóúü]/g,c=>({á:'a',é:'e',í:'i',ó:'o',ú:'u',ü:'u'})[c]);
+  switch(n) {
+    case 'edga': case 'edgar': case 'edgar gamez': return 0;
+    case 'dulce': case 'dulce millan': return 1;
+    case 'manuel': case 'manuel lopez': return 2;
+    default: return -1;
+  }
 }
 export function calendar(iso) {
   const d = new Date(iso+'T00:00:00Z');
