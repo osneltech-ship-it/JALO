@@ -1,6 +1,7 @@
 (() => {
 'use strict';
-let pending=false,opening=false,activeAction=false;
+let pending=false,opening=false,activeAction=false,boundUser='';
+const changed=()=>document.dispatchEvent(new CustomEvent('jalo:permissions-changed'));
 const signed=()=>typeof cloudReady!=='undefined'&&cloudReady&&data.me&&!data.me.guest;
 const supported=()=>isSecureContext&&'Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
 function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
@@ -25,11 +26,11 @@ async function bind(ask,report=()=>{}){
  const r=await registration();let sub=await deadline(r.pushManager.getSubscription(),6000,'No se pudo consultar la suscripción del teléfono.');
  if(sub){const old=sub.options.applicationServerKey,desired=keyBytes(cloudConfig.pushKey);if(old&&String(new Uint8Array(old))!==String(desired)){await deadline(sub.unsubscribe(),6000,'No se pudo renovar la suscripción anterior.');sub=null;}}
  if(!sub)sub=await deadline(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(cloudConfig.pushKey)}),12000,'El proveedor del teléfono no respondió. Comprueba internet, permisos y que las claves VAPID sean del mismo par.');
- report('Guardando este dispositivo en JALO…');await api('subscribe',{subscription:sub.toJSON()});return sub;
+ report('Guardando este dispositivo en JALO…');const user=data.me.id;await api('subscribe',{subscription:sub.toJSON()});if(data.me?.id===user){boundUser=user;lastUser=user;changed();}return sub;
 }
-window.jaloDetachPush=async function(){if(!supported())return;const r=await registration(),s=await deadline(r.pushManager.getSubscription(),6000,'No se pudo consultar el dispositivo.');if(!s)return;
+window.jaloDetachPush=async function(){if(!supported())return;const r=await registration(),s=await deadline(r.pushManager.getSubscription(),6000,'No se pudo consultar el dispositivo.');if(!s){boundUser='';changed();return;}
  let server=false;try{await api('push-unsubscribe',{endpoint:s.endpoint});server=true;}catch{}
- const removed=await deadline(s.unsubscribe(),6000,'El teléfono no respondió al desactivar avisos.').catch(()=>false);if(!server&&!removed)throw new Error('No se pudo desvincular este teléfono. Revisa tu conexión antes de cerrar sesión.');
+ const removed=await deadline(s.unsubscribe(),6000,'El teléfono no respondió al desactivar avisos.').catch(()=>false);if(!server&&!removed)throw new Error('No se pudo desvincular este teléfono. Revisa tu conexión antes de cerrar sesión.');boundUser='';changed();
 };
 window.jaloDeviceSettings=function(){
  if(!signed())return needAccount();
@@ -48,6 +49,20 @@ window.jaloDeviceSettings=function(){
  panel.querySelector('#jpush-disable').onclick=run('Desactivando…',async report=>{report('Desvinculando este dispositivo…');await window.jaloDetachPush();report('Avisos desactivados en este dispositivo.');});
 };
 cloudPush=async function(){try{const sub=await bind(true);try{await api('push-test',{endpoint:sub.endpoint});toast('Avisos activados. Revisa la notificación de bienvenida en el teléfono.');}catch(error){toast('Dispositivo registrado. Prueba pendiente: '+friendly(error));}}catch(error){toast(friendly(error));}};
+window.jaloStartupPushState=()=>{
+ if(!supported())return 'unsupported';
+ if(!signed())return 'guest';
+ if(Notification.permission==='denied')return 'blocked';
+ if(!cloudConfig?.pushKey)return 'unavailable';
+ if(Notification.permission==='granted'&&boundUser===data.me.id)return 'active';
+ return 'pending';
+};
+window.jaloEnableStartupPush=async(report=()=>{})=>{
+ if(activeAction||restoring)throw new Error('Estamos verificando los avisos. Inténtalo en unos segundos.');
+ activeAction=true;
+ try{await bind(true,report);lastUser=data.me.id;return true;}catch(error){throw new Error(friendly(error));}
+ finally{activeAction=false;changed();}
+};
 function enhance(){if(!signed())return;const host=document.querySelector('.ja-account-links')||document.querySelector('.sidebar-foot');if(host&&!host.querySelector('[data-jpush]')){const b=document.createElement('button');b.type='button';b.className='jpush-entry';b.dataset.jpush='true';b.textContent='Notificaciones en mi teléfono';b.onclick=window.jaloDeviceSettings;host.append(b);}}
 const oldRoute=route;
 route=function(...args){if(typeof cloudReady==='undefined'||!cloudReady)return oldRoute(...args);if(location.hash.split('?')[0]==='#/notificaciones'){
@@ -60,7 +75,7 @@ async function openPending(){try{pending||=sessionStorage.getItem('jalo-open-not
  opening=true;try{await deadline(refreshCloud(false),12000,'No se pudieron cargar los avisos. Revisa tu conexión.');await notifications();pending=false;try{sessionStorage.removeItem('jalo-open-notifications');}catch{}}catch(error){cloudError(error);}finally{opening=false;}
 }
 navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='JALO_PUSH_SHOWN'){const target=document.getElementById('jpush-state');if(target)target.textContent='El navegador confirmó que mostró una notificación de JALO. Revisa la bandeja del teléfono.';}if(event.data?.type==='JALO_OPEN_NOTIFICATIONS'){const hash=/^#\/negocio-panel\/agenda\?cita=[0-9a-f-]{36}$/i.test(event.data.hash||'')?event.data.hash:'#/notificaciones';if(location.hash===hash)route();else location.hash=hash;}});
-let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;enhance();openPending();});}).observe(document.body,{childList:true,subtree:true});
-let lastUser='',restoring=false,lastAttempt=0;async function restore(){if(activeAction||restoring)return;if(!signed()){lastUser='';return;}if(lastUser===data.me.id)return;if(Date.now()-lastAttempt<60000)return;lastAttempt=Date.now();restoring=true;try{if(supported()&&Notification.permission==='granted'){await bind(false);lastUser=data.me.id;}}catch{/* Reintento espaciado tras fallos transitorios. */}finally{restoring=false;}enhance();openPending();}
-document.addEventListener('jalo:data-updated',restore);window.addEventListener('online',()=>{lastUser='';lastAttempt=0;restore();});setInterval(restore,15000);enhance();restore();if(location.hash.startsWith('#/notificaciones'))route();
+let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;enhance();openPending();restore();});}).observe(document.body,{childList:true,subtree:true});
+let lastUser='',restoring=false,lastAttempt=0;async function restore(){if(activeAction||restoring)return;if(!signed()){lastUser='';boundUser='';return;}if(lastUser===data.me.id)return;if(Date.now()-lastAttempt<60000)return;lastAttempt=Date.now();restoring=true;try{if(supported()&&Notification.permission==='granted'){await bind(false);lastUser=data.me.id;}}catch{/* Reintento espaciado tras fallos transitorios. */}finally{restoring=false;}enhance();openPending();}
+document.addEventListener('jalo:data-updated',restore);window.addEventListener('online',()=>{lastUser='';lastAttempt=0;restore();});setInterval(restore,15000);enhance();restore();if(cloudReady&&location.hash.startsWith('#/notificaciones'))route();
 })();

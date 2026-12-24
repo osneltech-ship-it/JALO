@@ -5,20 +5,22 @@ import { text, dateOnly, receiptAmounts } from './core.js';
 const eq=v=>encodeURIComponent(String(v));
 function requireUser(a){if(!a){const e=new Error('Inicia sesión para continuar');e.status=401;throw e;}}
 async function accessBusiness(a,id){requireUser(a);const b=await db.one('businesses','id=eq.'+eq(id));if(!b || (a.role!=='creador' && b.owner_id!==a.id)){const e=new Error('No tienes permiso para este negocio');e.status=403;throw e;}return b;}
-export async function clientBootstrap(a,ids,liveIds){
+export async function clientBootstrap(a,ids,liveIds,{scoped=false}={}){
   const today=dateOnly();
   const filter=a.role==='creador'?'':a.role==='negocio'?'business_id=in.('+ids.map(eq).join(',')+')':`active=eq.true&starts_on=lte.${today}&ends_on=gte.${today}`;
-  const offers=a.role==='negocio'&&!ids.length?[]:await db.list('offers',filter+'&order=created_at.desc');
-  const reports=a.role==='creador'?await db.list('business_reports','order=created_at.desc&limit=100'):await db.list('business_reports','customer_id=eq.'+a.id+'&order=created_at.desc');
-  const appointments=await db.list('appointments','customer_id=eq.'+a.id+'&status=eq.completada&order=starts_at.desc');
+  const [offers,reports,appointments,signed,experience,businessRatings]=await Promise.all([
+    scoped||a.role==='negocio'&&!ids.length?[]:db.list('offers',filter+'&order=created_at.desc'),
+    a.role==='creador'?db.list('business_reports','order=created_at.desc&limit=100'):db.list('business_reports','customer_id=eq.'+a.id+'&order=created_at.desc'),
+    db.list('appointments','customer_id=eq.'+a.id+'&status=eq.completada&order=starts_at.desc'),
+    a.avatar_path?db.request('/storage/v1/object/sign/jalo-profile-images/'+a.avatar_path,{method:'POST',body:{expiresIn:3600}}):null,
+    experienceBootstrap(a),
+    db.rpc("jalo_business_feedback_stats"),
+  ]);
   const receipts=appointments.map(x=>({id:x.id,date:x.body.completedAt?.slice(0,10)||x.body.date,
     business:x.business_id,businessName:x.body.businessName,name:x.body.name,service:x.body.service,
     issuedAt:x.body.completedAt||null,appointmentDate:x.body.date,time:x.body.time,
     paymentMethod:'Efectivo',...receiptAmounts(Number(x.price_cents),x.body.vatRate)}));
-  let avatar=null;
-  if(a.avatar_path){const signed=await db.request('/storage/v1/object/sign/jalo-profile-images/'+a.avatar_path,{method:'POST',body:{expiresIn:3600}});avatar=process.env.SUPABASE_URL+'/storage/v1'+signed.signedURL;}
-  const experience = await experienceBootstrap(a);
-
+  const avatar=signed?process.env.SUPABASE_URL+'/storage/v1'+signed.signedURL:null;
 return {
   offers: a.role === "cliente"
     ? offers.filter(o => liveIds.includes(o.business_id))
@@ -28,7 +30,7 @@ return {
   avatar,
   ...experience,
 
-  businessRatings: await db.rpc("jalo_business_feedback_stats"),
+  businessRatings,
 };
 }
 export async function clientAction(action,body,a){

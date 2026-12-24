@@ -1,18 +1,7 @@
 /* Último script. Usuarios únicos y acceso /usuario sin rediseñar los módulos existentes. */
 (() => {
 'use strict';
-const originalRoute=route;
 function publicOrigin(){try{const url=new URL(cloudConfig?.appUrl||location.origin);if(['https:','http:'].includes(url.protocol))return url.origin;}catch{}return location.origin;}
-route=function(...args){
- const entry=window.JALO_ENTRY_BUSINESS;
- if(cloudReady&&entry&&!location.hash&&window.JALO_ENTRY_USERNAME&&location.pathname.replace(/\/$/,'').toLowerCase()==='/'+window.JALO_ENTRY_USERNAME){
-  const i=data.businesses.findIndex(b=>b.id===entry.id);if(i<0)data.businesses.push(entry);else data.businesses[i]={...data.businesses[i],...entry};
-  if(isGuest()||data.role!=='cliente')return window.jaloRenderDirectBusiness(entry.id,entry);
-  if(typeof jaloNeedsTerms==='function'&&jaloNeedsTerms())return originalRoute(...args);
-  closeModal();business(entry.id);window.jaloPolishBusinessDetail?.(entry.id);return;
- }
- return originalRoute(...args);
-};
 function currentUsername(business){return business?find(business)?.username:data.me?.username;}
 function updateUsername(business,username){if(business){const b=find(business);if(b)b.username=username;if(window.JALO_ENTRY_BUSINESS?.id===business)window.JALO_ENTRY_BUSINESS.username=username;}else data.me.username=username;}
 window.jaloEditUsername=function(business=null){

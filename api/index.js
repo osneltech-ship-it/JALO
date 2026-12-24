@@ -340,17 +340,38 @@ if (adminResult !== null) {
   return json(res, 200, adminResult);
 }
     const usernameResult = await usernameAction(action, body, a);
-    if (usernameResult !== null) return json(res, 200, usernameResult);
+    if (usernameResult !== null) return json(res, 200, action === "handle-resolve" ? {...usernameResult, visitor} : usernameResult);
     // Lectura pública y checkout directo antes del bloqueo de términos: el checkout
     // valida aceptación y la registra en la misma transacción que la reservación.
     if (["biz-public-detail", "biz-quick-book"].includes(action)) {
-      return json(res, 200, await directAccess(action, body, a));
+      const result = await directAccess(action, body, a);
+      return json(res, 200, action === "biz-public-detail" ? {...result, visitor} : result);
     }
     if (action === "bootstrap") {
+      // Un invitado que ya abrió un perfil no necesita descargar el catálogo.
+      // Nunca se aplica este atajo a una cuenta autenticada.
+      if (!a && url.searchParams.get("direct") === "1") return json(res, 200, {
+        me:{id:visitor,role:"cliente",guest:true}, businesses:[],publicBusinesses:[],
+        businessPopularity:[],businessRatings:[],bookings:[],invoices:[],users:[],favorites:[],
+        offers:[],receipts:[],reports:[],notices:[],reminders:[],loyaltyBalances:{},
+        analytics:{sessions:[],views:[]},settings:{commission:1}
+      });
+      const scopedClient=a?.role==="cliente"&&url.searchParams.get("direct")==="1";
       await db.rpc("jalo_billing");
-      const all = await db.list("businesses", "deleted_at=is.null&order=created_at.asc"),
-        invoices = await db.list("invoices", "order=cutoff.desc");
-      const handles = await db.list("jalo_usernames", "is_current=eq.true");
+      // En un enlace directo con cuenta real solo buscamos los negocios vinculados
+      // a sus citas. La ficha de destino llega por la consulta pública validada.
+      let scopedAppointments=null,scopeIds=[];
+      if(scopedClient){
+        await db.rpc("jalo_deposit_expire");
+        scopedAppointments=await db.list("appointments","customer_id=eq."+a.id+"&order=created_at.desc");
+        scopeIds=[...new Set(scopedAppointments.map(x=>x.business_id).filter(id=>typeof id==="string"&&/^[a-zA-Z0-9_-]+$/.test(id)))];
+      }
+      const idsFilter=scopeIds.map(eq).join(",");
+      const [all,invoices,handles] = await Promise.all([
+        scopedClient?(scopeIds.length?db.list("businesses","deleted_at=is.null&id=in.("+idsFilter+")&order=created_at.asc"):[]):db.list("businesses", "deleted_at=is.null&order=created_at.asc"),
+        scopedClient?(scopeIds.length?db.list("invoices","business_id=in.("+idsFilter+")&order=cutoff.desc"):[]):db.list("invoices", "order=cutoff.desc"),
+        scopedClient?db.list("jalo_usernames","is_current=eq.true&profile_id=eq."+eq(a.id)):db.list("jalo_usernames", "is_current=eq.true")
+      ]);
       for (const b of all) b.username = handles.find(h => h.business_id === b.id)?.username || null;
       const live = all.filter(
         (b) =>
@@ -368,8 +389,8 @@ if (adminResult !== null) {
         isBusiness = a?.role === "negocio";
       const directory = live.filter(b => catalogueVisible(b));
       const visible = isAdmin ? all : isBusiness ? own : directory;
-      await db.rpc("jalo_deposit_expire");
-      const appts = await db.list(
+      if(!scopedClient)await db.rpc("jalo_deposit_expire");
+      const apptsRequest = scopedClient ? scopedAppointments : a ? db.list(
         "appointments",
         isAdmin
           ? "order=created_at.desc"
@@ -381,8 +402,8 @@ if (adminResult !== null) {
               : "id=eq.00000000-0000-0000-0000-000000000000"
             : (a ? "customer_id=eq." + a.id : "visitor_id=eq." + visitor) +
               "&order=created_at.desc",
-      );
-      const loyalty = await db.list(
+      ) : Promise.resolve([]);
+      const loyaltyRequest = a ? db.list(
         "loyalty",
         isAdmin
           ? ""
@@ -391,52 +412,56 @@ if (adminResult !== null) {
               ? "business_id=in.(" + ids.map(eq).join(",") + ")"
               : "id=eq.00000000-0000-0000-0000-000000000000"
             : "customer_key=eq." + key,
-      );
-      const balances = {};
-      for (const l of loyalty) {
-        balances[l.customer_key] ||= {};
-        balances[l.customer_key][l.business_id] = l.stamps;
-      }
-      const notifications = await db.list(
+      ) : Promise.resolve([]);
+      const notificationsRequest = a ? db.list(
         "notifications",
         isAdmin
           ? "order=created_at.desc&limit=100"
           : "target_key=eq." + key + "&order=created_at.desc&limit=100",
-      );
-      const views = isAdmin
-        ? await db.list("page_views")
+      ) : Promise.resolve([]);
+      const viewsRequest = isAdmin
+        ? db.list("page_views")
         : isBusiness
           ? ids.length
-            ? await db.list(
+            ? db.list(
                 "page_views",
                 "business_id=in.(" + ids.map(eq).join(",") + ")",
               )
             : []
           : [];
-      const sessions = isAdmin ? await db.list("sessions") : [];
-      const users = isAdmin ? await db.list("profiles", "deleted_at=is.null") : [];
+      const sessionsRequest = isAdmin ? db.list("sessions") : [];
+      const usersRequest = isAdmin ? db.list("profiles", "deleted_at=is.null") : [];
       const ownInvoices = isAdmin
         ? invoices
         : invoices.filter((i) => ids.includes(i.business_id));
-      const invoiceRows = await Promise.all(ownInvoices.map(signatureReceipt));
-      const favorites = await db.list("favorites", "customer_key=eq." + key);
-      const settings = await db.one("settings", "id=eq.1");
-      const jobs = isAdmin
-        ? await db.list("jobs", "order=created_at.desc&limit=100")
+      const invoiceRowsRequest = Promise.all(ownInvoices.map(signatureReceipt));
+      const favoritesRequest = a ? db.list("favorites", "customer_key=eq." + key) : [];
+      const settingsRequest = db.one("settings", "id=eq.1");
+      const jobsRequest = isAdmin
+        ? db.list("jobs", "order=created_at.desc&limit=100")
         : isBusiness
           ? ids.length
-            ? await db.list(
+            ? db.list(
                 "jobs",
                 "business_id=in.(" +
                   ids.map(eq).join(",") +
                   ")&order=created_at.desc&limit=100",
               )
             : []
-          : await db.list(
+          : a ? db.list(
               "jobs",
               "target_key=eq." + key + "&order=created_at.desc&limit=100",
-            );
-      const extras = a ? await clientBootstrap(a, ids, directory.map(b=>b.id)) : { offers:[],reports:[],receipts:[] };
+            ) : [];
+      const extrasRequest = a ? clientBootstrap(a, ids, directory.map(b=>b.id),{scoped:scopedClient}) : { offers:[],reports:[],receipts:[] };
+      const [appts,loyalty,notifications,views,sessions,users,invoiceRows,favorites,settings,jobs,extras,popularity] = await Promise.all([
+        apptsRequest,loyaltyRequest,notificationsRequest,viewsRequest,sessionsRequest,usersRequest,invoiceRowsRequest,
+        favoritesRequest,settingsRequest,jobsRequest,extrasRequest,scopedClient?[]:db.rpc("jalo_business_popularity")
+      ]);
+      const balances = {};
+      for (const l of loyalty) {
+        balances[l.customer_key] ||= {};
+        balances[l.customer_key][l.business_id] = l.stamps;
+      }
       return json(res, 200, {
         ...extras,
         me: a
@@ -458,7 +483,7 @@ if (adminResult !== null) {
           isAdmin || isBusiness ? privateBusiness(b) : a ? publicBusiness(b) : businessExterior(b),
         ),
         publicBusinesses: directory.map(a ? publicBusiness : businessExterior),
-        businessPopularity: await db.rpc("jalo_business_popularity"),
+        businessPopularity: popularity,
         bookings: a ? appts.map(appointment) : [],
         invoices: invoiceRows.map((i) =>
           invoice({

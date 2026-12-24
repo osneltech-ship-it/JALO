@@ -7,6 +7,7 @@ const workflowState = {
   currentBusiness: null,
   sponsored: new Set(),
 };
+let workspaceGeneration=0;
 
 async function wf(action, body = {}) {
   return cloudAPI("biz-" + action, body);
@@ -778,6 +779,7 @@ function confirmBusinessCharge(id) {
 /* Espacio productivo del negocio */
 
 async function businessWorkspace(tab = "resumen", forcedId = null) {
+  const generation=++workspaceGeneration;
   const businessId = forcedId || wfBusinessId();
 
   if (!businessId) {
@@ -794,13 +796,26 @@ async function businessWorkspace(tab = "resumen", forcedId = null) {
   const b = find(businessId);
 
   const routeAtRequest = location.hash;
-  const r = await wf("workspace", {
-    business: businessId,
-    month: workflowState.month,
-  });
-
-  if (data.role === 'negocio' &&
-      (location.hash !== routeAtRequest || workflowState.currentBusiness !== businessId)) return;
+  const monthAtRequest = workflowState.month;
+  const needsWorkspace = tab === "resumen" || tab === "pagos";
+  if (needsWorkspace && data.role === 'negocio') {
+    // La navegación responde en el mismo turno; nunca deja el botón sin feedback.
+    const page = {resumen:'Mi negocio',pagos:'Estado de cuenta'}[tab];
+    shell(`<section class="wf-panel jalo-screen-loading" aria-busy="true"><h2>${page}</h2><div class="jalo-inline-progress"></div><p role="status">Actualizando información…</p></section>`);
+  }
+  let r=null;
+  const stale=()=>data.role==='negocio'&&(generation!==workspaceGeneration||location.hash!==routeAtRequest||workflowState.currentBusiness!==businessId||workflowState.month!==monthAtRequest);
+  try{
+    if(needsWorkspace)r=await wf("workspace",{business:businessId,month:monthAtRequest});
+  }catch(error){
+    if(stale())return;
+    if(data.role==='negocio'){
+      shell('<section class="wf-panel"><h2>No pudimos actualizar la información</h2><p>Revisa tu conexión y vuelve a intentarlo.</p><button type="button" class="secondary" id="jalo-retry-workspace">Reintentar</button></section>');
+      document.getElementById('jalo-retry-workspace').onclick=()=>wfRun(()=>businessWorkspace(tab,businessId));
+    }
+    throw error;
+  }
+  if(stale())return;
 
   const nav = [
     ["resumen", "Resumen"],
@@ -1546,7 +1561,7 @@ clientResults = function () {
 };
 
 setInterval(() => {
-  if (!cloudReady || window.JALO_PREVIEW) return;
+  if (!cloudReady || !document.querySelector("#clientresults")) return;
 
   wf("promotions")
     .then((r) => {

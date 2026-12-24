@@ -186,7 +186,9 @@
     host.querySelectorAll('[data-campaign]').forEach(button=>button.onclick=()=>editAd(result.items.find(p=>p.id===button.dataset.campaign),business));
   }
   businessWorkspace=async function(tab='resumen',forcedId=null){
+    const startHash=location.hash;
     const result=await previousWorkspace(tab,forcedId);
+    if(location.hash!==startHash)return result;
     portalBusiness=tab==='publicidad'?(forcedId || wfBusinessId()):null;
     if(portalBusiness && !document.querySelector('#ja-campaigns')){
       document.querySelector('.wf-ad-panel')?.insertAdjacentHTML('afterend','<section id="ja-campaigns" class="wf-panel">Consultando publicaciones…</section>');

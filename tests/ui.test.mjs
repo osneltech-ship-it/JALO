@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import fs from "node:fs";
 import crypto from "node:crypto";
-test("las tres vistas y la activación conectada renderizan sin reasignar constantes", async () => {
+test("las cuentas reales renderizan y no existe un modo provisional", async () => {
   const storage = new Map(),
     elements = new Map();
   function el(s) {
@@ -94,7 +94,10 @@ test("las tres vistas y la activación conectada renderizan sin reasignar consta
   vm.runInContext("data.me={id:'u1',guest:false,email:'client@example.com'};data.receipts=[];data.offers=[];data.reports=[];for(const hash of ['/ofertas','/comprobantes','/denuncias','/perfil','/fidelidad','/soporte']){location.hash='#'+hash;route();};",ctx);
   assert.match(el("#app").innerHTML,/wa\.me\/526421507130/);
   assert.doesNotMatch(el("#app").innerHTML,/mailto:osneltech@gmail.com/);
-  vm.runInContext("window.JALO_PREVIEW=true;previewRole('cliente');previewRole('negocio');previewRole('creador');",ctx);
-  await assert.rejects(vm.runInContext("cloudAPI('book',{})",ctx),/provisional/);
+  assert.equal(vm.runInContext("typeof previewRole",ctx),"undefined");
+  assert.doesNotMatch(el("#app").innerHTML,/Revisar las tres vistas|preview-toolbar|preview-link/);
+  vm.runInContext("switchRole('creador')",ctx);
+  assert.equal(vm.runInContext("data.role",ctx),"cliente");
+  assert.match(fs.readFileSync("public/preview.html","utf8"),/location.replace\('\/'\)/);
 
 });

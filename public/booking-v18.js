@@ -128,12 +128,15 @@ function scopedLinks(){
   else if(el.matches('nav a,.client-bottom a')&&!['#/citas','#/perfil','#/soporte',direct].includes(href))el.hidden=true;
   else if(el.closest('.client-content')&&['#/ofertas','#/fidelidad'].includes(href))el.hidden=true;
  }
- document.querySelectorAll('.client-content .jd-back,.client-sidebar .preview-link').forEach(el=>el.hidden=true);
+ document.querySelectorAll('.client-content .jd-back').forEach(el=>el.hidden=true);
 }
 const oldShell=shell;shell=function(...args){const result=oldShell(...args);scopedLinks();return result;};
 route=function(...args){
  const id=scope();
- if(!cloudReady&&id&&!window.JALO_PREVIEW)return;
+ if(window.JALO_STARTING||!cloudReady&&id)return;
+ if(cloudReady&&id&&data.role!=='cliente'&&!data.businessPending&&!data.me?.mustChangePassword&&window.JALO_ENTRY_BUSINESS?.id===id&&(!location.hash||location.hash==='#/negocio/'+encodeURIComponent(id))){
+  return window.jaloRenderDirectBusiness(id,window.JALO_ENTRY_BUSINESS);
+ }
  if(!cloudReady||data.role!=='cliente'||!id){const result=oldRoute(...args);if(cloudReady)setTimeout(window.jaloRecoverBooking,300);return result;}
  const correct='#/negocio/'+encodeURIComponent(id);
  history.replaceState({...history.state,jaloScoped:id},'',location.href);

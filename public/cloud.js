@@ -88,9 +88,7 @@ async function cloudAPI(action, body = null, params = {}) {
     throw new Error(result.error || "No se pudo completar la operación");
   return result;
 }
-async function refreshCloud(render = true) {
-  const chosenBusiness = data.currentBusiness;
-  const result = await cloudAPI("bootstrap");
+function applyCloudResult(result, chosenBusiness = data.currentBusiness) {
   const me = result.me;
   cloudPublic = result.publicBusinesses;
   browserId = me.guest ? me.id : browserId;
@@ -115,7 +113,27 @@ async function refreshCloud(render = true) {
     stamps: {},
     onboarded: true,
   };
-  if (render) route();
+  // La ficha pública está validada por su propia consulta y no depende de aparecer
+  // en el catálogo (el negocio puede tener visibilidad desactivada).
+  const direct=window.JALO_ENTRY_BUSINESS;
+  if(me.role==="cliente" && direct && window.jaloHasDirectEntry?.()){
+    const i=data.businesses.findIndex(b=>b.id===direct.id);
+    if(i<0)data.businesses.push(direct);
+    else if(me.guest)data.businesses[i]=direct;
+  }
+}
+async function refreshCloud(render = true) {
+  const chosenBusiness=data.currentBusiness;
+  const directVisit=window.jaloHasDirectEntry?.();
+  const result=await cloudAPI("bootstrap",null,directVisit?{direct:"1"}:{});
+  applyCloudResult(result,chosenBusiness);
+  if(render)route();
+}
+function directGuestResult(visitor,business) {
+  return {me:{id:visitor,role:"cliente",guest:true},businesses:[business],publicBusinesses:[],
+    businessPopularity:[],businessRatings:[],bookings:[],invoices:[],users:[],favorites:[],
+    offers:[],receipts:[],reports:[],notices:[],reminders:[],loyaltyBalances:{},
+    analytics:{sessions:[],views:[]},settings:{commission:1}};
 }
 function readGuestProfile() {
   try {
@@ -154,17 +172,29 @@ function cloudError(e) {
 }
 async function initCloud() {
   data.me = { id: browserId, guest: true, role: "cliente" };
+  data.role = "cliente";
   data.currentUser = null;
   data.onboarded = true;
   cloudConfig = { mode: "setup", whatsapp: false, calendar: false };
+  window.JALO_STARTING=true;
+  // Las extensiones posteriores deben capturar las rutas ya protegidas.
   installCloudOverrides();
+  const direct=!!window.jaloHasDirectEntry?.();
+  const scriptsReady=document.readyState==="loading"
+    ? new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}))
+    : Promise.resolve();
+  function failure(message){
+    $("#app").innerHTML='<main class="jalo-entry-error"><img src="/logo-jalo.png" alt="JALO"><h1>'+
+      (direct?'No pudimos abrir este negocio':'No se pudo conectar con JALO')+'</h1><p>'+esc(message)+
+      '</p><button class="primary" onclick="location.reload()">Reintentar</button></main>';
+  }
   try {
-    if (window.JALO_PREVIEW) { route(); return; }
     const r = await fetch("/api/index?action=config", { cache: "no-store" });
     if (!r.ok) throw new Error("Servicio no disponible");
     cloudConfig = await r.json();
     if (cloudConfig.mode !== "connected") {
-      route();
+      await scriptsReady;window.JALO_STARTING=false;
+      if(direct)failure("El servicio todavía no está disponible.");else route();
       return;
     }
     const hash = new URLSearchParams(location.hash.slice(1));
@@ -174,27 +204,37 @@ async function initCloud() {
         refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) });
       history.replaceState(null, "", location.pathname + "#/");
     }
-    await refreshCloud(false);
-    cloudReady = true;
-    if (window.JALO_ENTRY_USERNAME) {
-      try { await window.jaloResolveEntry(); }
-      catch (error) {
-        shell('<section class="box"><h1>Enlace no disponible</h1><p>' + esc(error.message) + '</p><button class="primary" onclick="location.reload()">Reintentar</button></section>');
-        return;
+    if(direct){
+      // short-entry.js ya inició la petición pública al analizar el head.
+      // La cuenta real se verifica antes de mostrar controles privados.
+      if(cloudSession){
+        const [business]=await Promise.all([window.jaloResolveEntry(),refreshCloud(false).catch(error=>{
+          // Si accessToken detectó una sesión expirada, conserva el enlace público.
+          if(cloudSession)throw error;
+        })]);
+        if(!cloudSession&&window.JALO_ENTRY_VISITOR)applyCloudResult(directGuestResult(window.JALO_ENTRY_VISITOR,business));
+        if(data.role==="cliente"&&!data.businesses.some(b=>b.id===business.id))data.businesses.push(business);
+      }else{
+        const business=await window.jaloResolveEntry();
+        if(window.JALO_ENTRY_VISITOR)applyCloudResult(directGuestResult(window.JALO_ENTRY_VISITOR,business));
+        else await refreshCloud(false); // compatibilidad durante el despliegue
       }
-    }
+    } else await refreshCloud(false);
+    // No renderizar hasta que estén instaladas todas las extensiones de navegación.
+    await scriptsReady;
+    cloudReady = true;window.JALO_STARTING=false;
     route();
     if (recovery) changePassword();
-    else if (!cloudSession && !window.jaloHasDirectEntry?.() && !sessionStorage.getItem("jalo-welcome")) {
+    else if (!cloudSession && !direct && !sessionStorage.getItem("jalo-welcome")) {
       sessionStorage.setItem("jalo-welcome", "1");
       onboarding();
     }
     startCloudHeartbeat();
   } catch (e) {
+    await scriptsReady;window.JALO_STARTING=false;
     cloudReady = false;
     cloudConfig = { mode: "setup", whatsapp: false, calendar: false };
-    route();
-    toast("No pudimos conectar con el servicio. Puedes volver a intentarlo más tarde.");
+    failure(e.message||"Revisa tu conexión e inténtalo nuevamente.");
   }
 }
 function installCloudOverrides() {
@@ -1126,18 +1166,6 @@ function cloudBillingConfig() {
     );
   };
 }
-
-setInterval(async () => {
-  if (!cloudReady || document.visibilityState !== "visible" || $("#modal").open)
-    return;
-  // El panel del negocio se actualiza por secciones en live-sync.js.
-  if (data.role === "negocio") return;
-  if (!/^#\/(admin|negocio-panel|citas)(\/|$)/.test(location.hash)) return;
-  try {
-    await refreshCloud(false);
-    route();
-  } catch {}
-}, 30000);
 
 function jaloEditAppointment(id) {
   const a=data.bookings.find(x=>x.id===id), b=a&&find(a.business);

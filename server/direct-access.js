@@ -7,7 +7,7 @@ export async function directAccess(action,body,a){
  if(!['biz-public-detail','biz-quick-book'].includes(action))return null;
  const b=await db.one('businesses','id=eq.'+enc(body.business));
  if(!b?.approved||b.manual_blocked||b.deleted_at)throw new Error('Negocio no disponible');
- const invoices=await db.list('invoices','business_id=eq.'+enc(b.id)+'&status=neq.pagado');if(invoices.some(i=>billingState(i)==='suspendido'))throw new Error('Negocio no disponible');
+ const [invoices,lifecycle]=await Promise.all([db.list('invoices','business_id=eq.'+enc(b.id)+'&status=neq.pagado'),db.one('business_contract_lifecycle','business_id=eq.'+enc(b.id))]);if(lifecycle&&lifecycle.state!=='active')throw new Error('Negocio no disponible');if(invoices.some(i=>billingState(i)==='suspendido'))throw new Error('Negocio no disponible');
  if(action==='biz-public-detail')return {business:publicBusiness(b)};
  if(!a||a.disabled||a.role!=='cliente'){const error=new Error('No se pudo preparar tu acceso. Intenta nuevamente');error.status=401;throw error;}
  if(body.accept!==true)throw new Error('Acepta los términos para reservar');

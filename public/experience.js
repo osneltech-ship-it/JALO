@@ -478,7 +478,6 @@ const jaloExperienceRoute = route;
 route = function () {
   if (
     cloudReady &&
-    !isPreview() &&
     jaloNeedsTerms()
   ) {
     return jaloTermsScreen();
@@ -495,94 +494,11 @@ route = function () {
   return jaloExperienceRoute();
 };
 
-/* Bienvenida de permisos: se muestra una vez en este navegador */
-
-function jaloPermissionWelcome() {
-  modal(`
-    <div class="jx-permission-heading">
-      ${icon("bell")}
-      <h2>JALO, a tu ritmo</h2>
-      <p>Activa las funciones que quieras utilizar en este dispositivo.</p>
-    </div>
-
-    <div class="jx-permission-options">
-      <button class="secondary full" id="jx-enable-push">
-        Activar notificaciones
-      </button>
-
-      <button class="secondary full" id="jx-enable-location">
-        Permitir ubicación
-      </button>
-
-      <p class="small">
-        La ubicación ayuda a encontrar negocios cercanos.
-        Los enlaces de llamada abren el marcador sin acceder
-        a tus contactos.
-      </p>
-
-      <button class="primary full" id="jx-permissions-done">
-        Continuar
-      </button>
-    </div>
-  `);
-
-  document.getElementById("jx-enable-push").onclick = () => {
-    if (isGuest()) {
-      toast("Inicia sesión para vincular notificaciones a tu cuenta");
-      return;
-    }
-
-    cloudPush();
-  };
-
-  document.getElementById("jx-enable-location").onclick = () => {
-    if (!navigator.geolocation) {
-      toast("La ubicación no está disponible");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      () => {},
-      () => toast("Puedes continuar sin ubicación"),
-      { timeout: 10000, maximumAge: 60000 }
-    );
-  };
-
-  document.getElementById("jx-permissions-done").onclick = () => {
-    localStorage.setItem("jalo-permissions-welcome-v1", "done");
-    closeModal();
-  };
-}
-
-const jaloWelcomeTimer = setInterval(() => {
-  // Un enlace directo no debe quedar cubierto por la bienvenida de permisos.
-  if (window.JALO_DIRECT_VISIT) return;
-  if (
-    !cloudReady ||
-    isPreview() ||
-    document.getElementById("modal")?.open ||
-    jaloNeedsTerms() ||
-    data.businessPending ||
-    data.me?.mustChangePassword
-  ) return;
-
-  if (localStorage.getItem("jalo-permissions-welcome-v1")) {
-    clearInterval(jaloWelcomeTimer);
-    return;
-  }
-
-  if (data.role !== "cliente") return;
-
-  clearInterval(jaloWelcomeTimer);
-  jaloPermissionWelcome();
-}, 1500);
-
 /* Actualiza el contador sin reconstruir el buscador o formularios */
 
 setInterval(async () => {
   if (
     !cloudReady ||
-    isPreview() ||
     isGuest() ||
     data.role !== "cliente" ||
     jaloNeedsTerms() ||

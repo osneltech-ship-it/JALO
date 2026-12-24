@@ -12,8 +12,7 @@ export async function usernameAction(action,body,a){
   const row=await db.one('jalo_usernames','username=eq.'+enc(username));
   // Los usuarios personales no tienen un perfil público que exponga sus datos.
   if(!row?.business_id){const e=new Error('No encontramos un negocio en este enlace');e.status=404;throw e;}
-  const result=await directAccess('biz-public-detail',{business:row.business_id},null);
-  const current=await db.one('jalo_usernames','business_id=eq.'+enc(row.business_id)+'&is_current=eq.true');
+  const [result,current]=await Promise.all([directAccess('biz-public-detail',{business:row.business_id},null),db.one('jalo_usernames','business_id=eq.'+enc(row.business_id)+'&is_current=eq.true')]);
   return {business:{...result.business,username:current?.username},username:current?.username};
  }
  if(!a||a.disabled){const e=new Error('Inicia sesión para editar tu usuario');e.status=401;throw e;}

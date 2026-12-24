@@ -3,27 +3,23 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
-test('el timer antiguo conserva la actualización del creador sin reconstruir el panel del negocio', async () => {
-  const source = readFileSync(new URL('../public/cloud.js', import.meta.url), 'utf8');
-  const calls = [];
-  let callback;
-  const context = {
-    cloudReady: true,
-    document: { visibilityState: 'visible' },
-    location: { hash: '#/negocio-panel/agenda' },
-    data: { role: 'negocio' },
-    $: () => ({ open: false }),
-    setInterval: fn => { callback = fn; },
-    refreshCloud: async () => { calls.push('refresh'); },
-    route: () => { calls.push('route'); },
+test('live-sync concentra las lecturas y actualiza al creador sin redibujar el panel del negocio',async()=>{
+  const source=readFileSync(new URL('../public/live-sync.js',import.meta.url),'utf8');
+  const calls=[];let callback;
+  const context={
+    window:{addEventListener(){},jaloRefreshBusinessVisible:async()=>calls.push('negocio')},
+    document:{hidden:false,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},dispatchEvent(){}},
+    navigator:{onLine:true},location:{hash:'#/negocio-panel/agenda'},
+    data:{role:'negocio',bookings:[]},cloudReady:true,
+    refreshCloud:async()=>{context.data.bookings.push({id:context.data.bookings.length});calls.push('refresh');},
+    route:()=>calls.push('route'),CustomEvent:class{},
+    setInterval:(fn,ms)=>{if(ms===25000)callback=fn;},
+    fetch:async()=>({ok:false}),
   };
-  vm.runInNewContext(source.slice(source.lastIndexOf('setInterval(async')), context);
-  await callback();
-  assert.deepEqual(calls, []);
-  context.data.role = 'creador';
-  context.location.hash = '#/admin';
-  await callback();
-  assert.deepEqual(calls, ['refresh', 'route']);
+  vm.runInNewContext(source,context);
+  await callback();assert.deepEqual(calls,['refresh','negocio']);
+  calls.length=0;context.data.role='creador';context.location.hash='#/admin';
+  await callback();assert.deepEqual(calls,['refresh','route']);
 });
 
 test('el resumen del negocio muestra todas las herramientas y las próximas visitas', async () => {
