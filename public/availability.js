@@ -7,12 +7,22 @@
  window.jaloAvailableTimes = (result,staff,date,duration,original='',now=Date.now()) => {
   const windows=result.windows?.find(person=>person.staff===staff)?.windows || [];
   const busy=(result.busy||[]).filter(a=>a.staff===staff);
-  if(!Number.isInteger(duration)||duration<=0||result.liveSheet&&duration!==60)return [];
+  if(!Number.isInteger(duration)||duration<=0)return [];
+  // TRADELE: la atención dura 50 o 60 minutos; siempre se ocupa una hora completa.
+  // No se cambia la duración del servicio ni el fin almacenado de la cita.
+  if(result.liveSheet===true){
+   if(duration!==50 && duration!==60)return [];
+   duration=60;
+  }
   const valid = start => Date.parse(date+'T'+label(start)+':00-07:00')>now &&
    !busy.some(a=>start<minute(a.time)+Number(a.duration)&&start+duration>minute(a.time));
   const times=new Set();
   for(const w of windows){
    const from=minute(w.start),to=minute(w.end);
+   if(result.liveSheet===true){
+    if(from%60===0 && to===from+60 && valid(from))times.add(label(from));
+    continue;
+   }
    for(let t=from;t+duration<=to;t+=15)if(valid(t))times.add(label(t));
    if(original&&minute(original)>=from&&minute(original)+duration<=to&&valid(minute(original)))times.add(original.slice(0,5));
   }
