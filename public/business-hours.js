@@ -6,7 +6,7 @@
   const clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   function localNow(){
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
-    return {day:new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))).getUTCDay(),minute:Number(parts.hour)*60+Number(parts.minute)};
+    return {date:parts.year+'-'+parts.month+'-'+parts.day,day:new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))).getUTCDay(),minute:Number(parts.hour)*60+Number(parts.minute)};
   }
   const minute=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))?Number(value.slice(0,2))*60+Number(value.slice(3)):null;
   function dayHours(hours,day){
@@ -26,8 +26,13 @@
     return {text:open && (row.breakStart==null||now.minute<row.breakStart||now.minute>=row.breakEnd)?'Abierto ahora':'Cerrado ahora',kind:open && (row.breakStart==null||now.minute<row.breakStart||now.minute>=row.breakEnd)?'open':'closed'};
   }
   function render(b,expanded){
-    const now=localNow(),state=status(b.hours,now),today=dayHours(b.hours,now.day);
-    return `<details class="jh-hours" ${expanded?'open':''}><summary><span class="jh-clock">${clock}</span><span class="jh-summary"><span class="jh-top"><strong>Horario de hoy</strong><span class="jh-status jh-${state.kind}"><i></i>${esc(state.text)}</span></span><span class="jh-today">${esc(label(today))}</span></span><svg class="jh-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div class="jh-week"><span class="jh-week-title">Horario semanal · Navojoa</span>${[1,2,3,4,5,6,0].map(day=>`<div class="jh-day ${day===now.day?'is-today':''}"><span>${names[day]}${day===now.day?'<small>Hoy</small>':''}</span><strong>${esc(label(dayHours(b.hours,day)))}</strong></div>`).join('')}<p>Consulta con el negocio los horarios de días festivos.</p></div></details>`;
+    const now=localNow(),today=dayHours(b.hours,now.day);
+    const blocks=(b.bookingSchedule?.blocks||b.todayBlocks||[]).filter(x=>x.date===now.date);
+    const closed=blocks.some(x=>x.full);
+    const blocked=closed||blocks.some(x=>now.minute>=minute(x.start)&&now.minute<minute(x.end));
+    const state=blocked?{text:'Cerrado ahora',kind:'closed'}:status(b.hours,now);
+    const display=closed?'Día no laborable':label(today)+(blocks.length?' · Bloqueado: '+blocks.map(x=>timeLabel(minute(x.start))+' – '+timeLabel(minute(x.end))).join(', '):'');
+    return `<details class="jh-hours" ${expanded?'open':''}><summary><span class="jh-clock">${clock}</span><span class="jh-summary"><span class="jh-top"><strong>Horario de hoy</strong><span class="jh-status jh-${state.kind}"><i></i>${esc(state.text)}</span></span><span class="jh-today">${esc(display)}</span></span><svg class="jh-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div class="jh-week"><span class="jh-week-title">Horario semanal · Navojoa</span>${[1,2,3,4,5,6,0].map(day=>`<div class="jh-day ${day===now.day?'is-today':''}"><span>${names[day]}${day===now.day?'<small>Hoy</small>':''}</span><strong>${esc(label(dayHours(b.hours,day)))}</strong></div>`).join('')}<p>Consulta con el negocio los horarios de días festivos.</p></div></details>`;
   }
   let queued=false;
   function mount(force=false){
@@ -35,7 +40,7 @@
     if(!match||!profile||typeof find!=='function')return;
     let id;try{id=decodeURIComponent(match[1]);}catch{return;}
     const business=find(id);if(!business)return;
-    const signature=JSON.stringify(business.hours || null)+JSON.stringify(localNow());
+    const signature=JSON.stringify([business.hours,business.bookingSchedule?.blocks||business.todayBlocks,localNow()]);
     const existing=profile.querySelector('.jh-hours');
     if(existing && existing.dataset.signature===signature && !force)return;
     const box=document.createElement('div');box.innerHTML=render(business,existing?.open);

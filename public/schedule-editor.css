@@ -1,0 +1,37 @@
+.jsched-entry,.jsched-block{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.jsched-entry{padding:12px 14px;margin:10px 0;border:1px solid #cde4d7;background:#f3fbf6;border-radius:14px;color:#153c2e}
+.jsched-entry strong,.jsched-block strong{display:block;font-size:14px;line-height:1.3}
+.jsched-entry small,.jsched-block small{display:block;margin-top:3px;font-size:12px;color:#476558}
+.jsched-entry button,.jsched button:not(.primary){min-height:40px;cursor:pointer;border:1px solid #bbd7c8;border-radius:10px;padding:8px 12px;background:white;color:#135b41;font:inherit;font-size:13px;font-weight:650}
+.jsched-entry button{flex-shrink:0}
+.jsched{min-width:0;color:#173b2c;--shift-mint:#edf8f1}
+.jsched-head h2{font-size:21px;line-height:1.3;margin:0}
+.jsched p{margin:7px 0 10px;line-height:1.45;color:#496456;font-size:13px}
+.jsched [hidden]{display:none!important}
+.jsched-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:14px 0 16px;padding:4px;background:#edf3ef;border-radius:14px}
+.jsched .jsched-tabs button:not(.primary){border:0;background:transparent;color:#3f6050}
+.jsched .jsched-tabs button[aria-pressed=true]:not(.primary){background:#13674a;color:#fff;box-shadow:0 2px 5px #01382015}
+.jsched label{display:grid;gap:6px;color:#244e3c;margin:9px 0;font-size:13px;font-weight:650}
+.jsched input:not([type=checkbox]),.jsched select{width:100%;min-width:0;box-sizing:border-box;min-height:42px;padding:8px 10px;border:1px solid #c6dcd0;border-radius:10px;background:#fff;color:#1c3c2f;font-size:16px;margin:0}
+.jsched .jsched-check{display:flex;gap:9px;align-items:center;flex-wrap:wrap;min-height:36px;cursor:pointer}
+.jsched .jsched-check input{accent-color:#087b53;width:19px;height:19px;margin:0;flex:none}
+.jsched .jsched-check small{color:#4c675a;font-size:11px;font-weight:500;margin-left:auto}
+.jsched-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;margin:6px 0}
+.jsched .jsched-turn{grid-template-columns:repeat(2,minmax(0,1fr)) 38px;margin:0 0 8px}
+.jsched .jsched-turn button:not(.primary){padding:0;font-size:21px;color:#8b4039}
+.jsched [data-add]{width:100%;margin:6px 0;background:var(--shift-mint)!important}
+.jsched [data-blocks]{max-height:220px;overflow-y:auto;scrollbar-width:thin}
+.jsched-block{padding:11px 0;border-bottom:1px solid #e2eee6}
+.jsched .jsched-block button:not(.primary){color:#914539;border-color:#e7d2ce}
+.jsched-day{border-top:1px solid #e1eee6;padding:5px 0 8px}
+.jsched-day .jsched-check{margin:0}
+.jsched .jsched-day [data-extra]:not(.primary){border:0;background:transparent;padding:4px 6px;min-height:34px}
+.jsched .jsched-status{color:#156646;font-weight:600;margin:12px 0}
+.jsched .jsched-status.is-error{color:#982d2b;background:#fff1ee;padding:11px;border-radius:9px}
+.jsched .jsched-status:empty{margin:0 0 10px}
+.jsched button:disabled{opacity:.65;cursor:wait}
+.jsched button:focus-visible,.jsched input:focus-visible,.jsched select:focus-visible{outline:2px solid #128054;outline-offset:2px}
+.jsched-inline{margin-top:14px;padding:12px;background:#f7fbf8;border-radius:13px}
+.jsched-inline summary{cursor:pointer;color:#145b40;font-size:14px;font-weight:700}
+.jsched-inline .jsched-head{margin-top:12px}
+@media(max-width:390px){.jsched-entry{padding:10px;gap:8px}.jsched-entry strong{font-size:13px}.jsched-entry small{font-size:11px}.jsched .jsched-turn input[type=time]{padding:5px 2px;font-size:14px}.jsched .jsched-check small{flex-basis:100%;margin-left:28px}.jsched .jsched-turn{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr)) 32px}}

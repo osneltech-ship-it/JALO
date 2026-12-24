@@ -1,3 +1,4 @@
+import {availabilityWindows,normalizeSchedule,emptySchedule} from "../server/scheduling.js";
 import {bookingArgs,catalogueVisible} from "../server/booking-rules.js";
 import { depositAction } from "../server/deposits.js";
 import { transferPayments } from "../server/transfer-payments.js";
@@ -622,6 +623,19 @@ if (a?.role === "cliente") {
       await db.patch("profiles", "id=eq." + a.id, values);
       return json(res, 200, { ok: true });
     }
+    if (action === "business-schedule-save") {
+      required(a);
+      if (!["creador","negocio"].includes(a.role)) return json(res,403,{error:"Acceso no autorizado"});
+      const b = await businessAccess(a,body.business);
+      if(b.deleted_at)throw Error("Negocio no disponible");
+      const revision = body.revision;
+      if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("Versión de horario inválida");
+      const schedule = normalizeSchedule(body.schedule,b.body.staff || []);
+      const saved = await db.rpc("jalo_save_booking_schedule",{
+        p_actor:a.id,p_business:b.id,p_revision:revision,p_schedule:schedule
+      });
+      return json(res,200,{schedule:saved});
+    }
     if (action === "availability") {
       await db.rpc("jalo_deposit_expire");
       const b = await db.one(
@@ -633,6 +647,13 @@ if (a?.role === "cliente") {
       const date = url.searchParams.get("date");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date || ""))
         throw new Error("Fecha inválida");
+      const windows = availabilityWindows(b.body,b.booking_schedule || emptySchedule(),date);
+      const exclude = url.searchParams.get("exclude");
+      let excludeId = null;
+      if (exclude && /^[0-9a-f-]{36}$/i.test(exclude) && a) {
+        const appointment = await db.one("appointments","id=eq."+eq(exclude));
+        if (appointment?.business_id===b.id && (appointment.customer_id===a.id||b.owner_id===a.id||a.role==="creador")) excludeId=appointment.id;
+      }
       const busy = await db.list(
         "appointments",
         "business_id=eq." +
@@ -643,7 +664,8 @@ if (a?.role === "cliente") {
           eq(new Date(Date.parse(date + "T00:00:00-07:00") + 86400000).toISOString()),
       );
       return json(res, 200, {
-        busy: busy.map((x) => ({
+        windows,
+        busy: busy.filter(x=>x.id!==excludeId).map((x) => ({
           business: b.id,
           staff: x.staff,
           date,

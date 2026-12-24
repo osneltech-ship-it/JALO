@@ -78,11 +78,13 @@ export function publicBusiness(row) {
     ),
     id: row.id,
     username: row.username || null,
+    ...(row.booking_schedule?.blocks?.length ? {todayBlocks: row.booking_schedule.blocks.filter(x=>x.date===dateOnly())} : {}),
   };
 }
 export function privateBusiness(row) {
   return {
     ...publicBusiness(row),
+    bookingSchedule: row.booking_schedule || {revision:0,blocks:[],staff:[]},
     opened: row.opened,
     monthlyFee: row.monthly_cents / 100,
     annualFee: row.annual_cents == null ? null : row.annual_cents / 100,

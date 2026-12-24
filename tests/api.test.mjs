@@ -134,3 +134,38 @@ test("acepta el dominio exacto de Vercel, no un Host falsificado",async()=>{
   const bad=request('profile',{name:'Prueba'});bad.headers.origin='https://otro.vercel.app';bad.headers.host='otro.vercel.app';const y=response();await handler(bad,y);assert.equal(y.status,403);
  }finally{if(before===undefined)delete process.env.VERCEL_PROJECT_PRODUCTION_URL;else process.env.VERCEL_PROJECT_PRODUCTION_URL=before;}
 });
+
+test('solo el titular y el creador pueden guardar la disponibilidad, con su versión',async()=>{
+ for(const [role,ownerId,code] of [['cliente',uid,403],['negocio','other-owner',403],['negocio',uid,200],['creador','other-owner',200]]){
+  setup();const original=global.fetch;let sent;
+  global.fetch=async(url,opts)=>{
+   if(url.includes('/profiles?'))return Response.json([{id:uid,role,disabled:false}]);
+   if(url.includes('/admin_control?'))return Response.json([{owner_id:uid}]);
+   if(url.includes('/businesses?'))return Response.json([{id:'spa',owner_id:ownerId,approved:true,body:{staff:['Ana']}}]);
+   if(url.includes('/rpc/jalo_save_booking_schedule')){
+    sent=JSON.parse(opts.body);
+    return Response.json({...sent.p_schedule,revision:sent.p_revision+1});
+   }
+   return original(url,opts);
+  };
+  const res=response();
+  await handler(request('business-schedule-save',{business:'spa',revision:1,schedule:{blocks:[{date:'2027-01-04',full:true}],staff:[]}}),res);
+  assert.equal(res.status,code,role+': '+JSON.stringify(res.body));
+  if(code===200){assert.equal(sent.p_actor,uid);assert.equal(sent.p_business,'spa');assert.equal(res.body.schedule.revision,2);}
+  else assert.equal(sent,undefined);
+ }
+});
+
+test('la consulta pública solo entrega ventanas y ocupación; no datos privados ni horarios de otros días',async()=>{
+ setup();const original=global.fetch;
+ global.fetch=async(url,opts)=>{
+  if(url.includes('/businesses?'))return Response.json([{id:'spa',approved:true,body:{staff:['Ana'],hours:{open:'08:00',close:'20:00',days:[1]}},booking_schedule:{revision:1,blocks:[{date:'2027-01-04',start:'13:00',end:'15:00'},{date:'2027-01-11',full:true}],staff:[]}}]);
+  if(url.includes('/appointments?'))return Response.json([{business_id:'spa',starts_at:'2027-01-04T17:00:00Z',ends_at:'2027-01-04T17:30:00Z',staff:'Ana',id:uid,customer_id:uid,body:{name:'Datos privados'},status:'confirmada'}]);
+  return original(url,opts);
+ };
+ const r=request('availability',null,false);r.url+='&business=spa&date=2027-01-04&exclude='+uid;
+ const out=response();await handler(r,out);assert.equal(out.status,200);
+ assert.deepEqual(out.body.windows,[{staff:'Ana',windows:[{start:'08:00',end:'13:00'},{start:'15:00',end:'20:00'}]}]);
+ assert.equal(out.body.busy.length,1);
+ assert.doesNotMatch(JSON.stringify(out.body),/Datos privados|2027-01-11|11111111|revision/);
+});

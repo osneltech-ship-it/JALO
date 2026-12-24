@@ -1,4 +1,4 @@
-// JALO build 4081f251438ab766e4cb
+// JALO build 02fb17bac0a89687df31
 const CACHE='jalo-auto-v19';
 const immutable=url=>/\/[a-zA-Z0-9_-]+-[a-f0-9]{12}\.(?:js|css)$/.test(url.pathname);
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));

@@ -379,28 +379,17 @@ function installCloudOverrides() {
     $("#clientphone").placeholder = "52 + 10 dígitos";
     $("#bookform").querySelector(".notice").textContent =
       "La cita se confirma al reservar. Pagarás en efectivo al llegar al local.";
+    let revision=0;
     const refresh = async () => {
+      const seq=++revision,date=$("#date").value,staff=$("#staff").value;
       selectedTime = "";
       $("#slots").innerHTML = '<p class="muted">Consultando horarios…</p>';
       try {
-        const result = await cloudAPI("availability", null, {
-          business: id,
-          date: $("#date").value,
-        });
+        const result = await cloudAPI("availability", null, {business:id,date});
+        if(seq!==revision||!$("#bookform"))return;
         cloudBusy = result.busy;
-        const b = find(id),
-          s = b.services[Number(i)],
-          ts = [];
-        for (let m = minutes(b.hours.open); m < minutes(b.hours.close); m += 30)
-          ts.push(
-            `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`,
-          );
-        $("#slots").innerHTML = ts
-          .map(
-            (t) =>
-              `<button type="button" class="slot" data-time="${t}" ${timeAvailable(b, $("#staff").value, $("#date").value, t, s.duration) ? "" : "disabled"}>${t}</button>`,
-          )
-          .join("");
+        const times=window.jaloAvailableTimes(result,staff,date,Number(find(id).services[Number(i)].duration));
+        $("#slots").innerHTML=times.map(t=>`<button type="button" class="slot" data-time="${t}">${t}</button>`).join("")||'<p class="muted">Sin horarios disponibles</p>';
         document.querySelectorAll("[data-time]").forEach(
           (btn) =>
             (btn.onclick = () => {
@@ -411,6 +400,7 @@ function installCloudOverrides() {
             }),
         );
       } catch (e) {
+        if(seq!==revision||!$("#bookform"))return;
         $("#slots").innerHTML = '<p class="muted">' + esc(e.message) + "</p>";
       }
     };
@@ -1170,7 +1160,24 @@ function cloudBillingConfig() {
 function jaloEditAppointment(id) {
   const a=data.bookings.find(x=>x.id===id), b=a&&find(a.business);
   if(!a||!b||a.status!=="confirmada") return toast("Cita no disponible");
-  modal(`<form id="jalo-edit-appointment"><h2>Editar cita</h2><p>${esc(a.service)} · ${Number(a.duration)} min. Se conserva el servicio y el precio.</p><label>Profesional<select name="staff">${[...new Set([a.staff,...(b.staff||[])])].map(s=>`<option ${s===a.staff?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="date" min="${today()}" value="${esc(a.date)}" required></label><label>Hora<input type="time" name="time" value="${esc(a.time)}" required></label><label>Indicaciones<textarea name="notes" maxlength="500">${esc(a.notes||'')}</textarea></label><p>El servidor comprobará la disponibilidad antes de guardar.</p><button class="primary full" type="submit">Guardar cambios</button></form>`);
+  modal(`<form id="jalo-edit-appointment"><h2>Editar cita</h2><p>${esc(a.service)} · ${Number(a.duration)} min. Se conserva el servicio y el precio.</p><label>Profesional<select name="staff">${[...new Set([a.staff,...(b.staff||[])])].map(s=>`<option ${s===a.staff?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="date" min="${today()}" value="${esc(a.date)}" required></label><label>Hora<select name="time" required><option value="">Consultando…</option></select></label><label>Indicaciones<textarea name="notes" maxlength="500">${esc(a.notes||'')}</textarea></label><p>El servidor comprobará la disponibilidad antes de guardar.</p><button class="primary full" type="submit">Guardar cambios</button></form>`);
   const f=document.getElementById('jalo-edit-appointment');
+  let seq=0;
+  const load=async()=>{
+    const turn=++seq,{date,staff,time}=f.elements;
+    const params={business:a.business,date:date.value,exclude:id};
+    const previous=staff.value===a.staff&&date.value===a.date?String(a.time).slice(0,5):'';
+    time.innerHTML='<option value="">Consultando…</option>';
+    if(!params.date)return;
+    try{
+      const r=await cloudAPI('availability',null,params);
+      if(turn!==seq||!f.isConnected)return;
+      const times=window.jaloAvailableTimes(r,staff.value,params.date,Number(a.duration),previous);
+      time.innerHTML=window.jaloSlotOptions(times);
+      if(times.includes(previous))time.value=previous;
+    }catch(e){if(turn===seq&&f.isConnected){time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(e);}}
+  };
+  f.elements.date.onchange=f.elements.staff.onchange=load;
+  load();
   f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;try{await cloudAPI('appointment-edit',{id,date:f.elements.date.value,time:f.elements.time.value,staff:f.elements.staff.value,notes:f.elements.notes.value});closeModal();await refreshCloud(false);if(data.role==='negocio')await window.jaloRefreshBusinessVisible?.();else route();toast('Cita actualizada');}catch(err){cloudError(err);}finally{button.disabled=false;}};
 }
