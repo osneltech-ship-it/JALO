@@ -7,7 +7,7 @@
  window.jaloAvailableTimes = (result,staff,date,duration,original='',now=Date.now()) => {
   const windows=result.windows?.find(person=>person.staff===staff)?.windows || [];
   const busy=(result.busy||[]).filter(a=>a.staff===staff);
-  if(!Number.isInteger(duration)||duration<=0)return [];
+  if(!Number.isInteger(duration)||duration<=0||result.liveSheet&&duration!==60)return [];
   const valid = start => Date.parse(date+'T'+label(start)+':00-07:00')>now &&
    !busy.some(a=>start<minute(a.time)+Number(a.duration)&&start+duration>minute(a.time));
   const times=new Set();
@@ -17,6 +17,24 @@
    if(original&&minute(original)>=from&&minute(original)+duration<=to&&valid(minute(original)))times.add(original.slice(0,5));
   }
   return [...times].sort();
+ };
+ // Solo para la agenda vinculada: consulta de nuevo al regresar del Excel
+ // o al abrir el selector después de un intervalo. No hay sondeo en segundo plano.
+ const tracked=new WeakMap();
+ window.jaloWatchSlots=(response,field,reload)=>{
+  if(!response.liveSheet||!field||typeof document==='undefined')return;
+  if(tracked.has(field)){tracked.get(field).stamp=Date.now();return;}
+  const state={stamp:Date.now()};
+  tracked.set(field,state);
+  const signal=new AbortController();
+  const monitor=new MutationObserver(()=>{if(!field.isConnected){signal.abort();monitor.disconnect();}});
+  monitor.observe(document.body,{childList:true,subtree:true});
+  const refresh=()=>{
+   if(!field.isConnected||document.hidden||Date.now()-state.stamp<12000||field.form?.querySelector('[type=submit]:disabled'))return;
+   state.stamp=Date.now(); reload();
+  };
+  document.addEventListener('visibilitychange',refresh,{signal:signal.signal});
+  field.addEventListener('focus',refresh,{signal:signal.signal});
  };
  window.jaloSlotOptions = (times,label='Selecciona un horario') =>
   '<option value="">'+(times.length?label:'Sin horarios disponibles')+'</option>'+times.map(t=>'<option>'+t+'</option>').join('');

@@ -1,3 +1,4 @@
+import {commit} from './tradele/bridge.js';
 import * as db from './db.js';
 const enc=x=>encodeURIComponent(String(x));
 export async function businessTools(action,body,a){
@@ -14,5 +15,5 @@ export async function businessTools(action,body,a){
  const services=body.services;if(!Array.isArray(services)||services.length<1||services.length>10||services.some(s=>!Number.isInteger(s)||s<0))throw new Error('Selecciona servicios válidos');
  if(services.some(i=>!b.body.services?.[i]||b.body.services[i].modality==='domicilio'))throw Error('Los servicios exclusivos a domicilio se solicitan desde el perfil público del negocio');
  const name=String(body.customerName||'').trim();if(!name||name.length>80)throw new Error('Escribe el nombre del cliente (máximo 80 caracteres)');
- return await db.rpc('jalo_business_customer_book_named',{p_actor:a.id,p_business:b.id,p_customer:body.customer,p_name:name,p_services:services,p_staff:String(body.staff||'').slice(0,80),p_date:body.date,p_time:body.time,p_notes:String(body.notes||'').slice(0,500),p_consent:body.whatsappConsent===true,p_key:body.requestKey});
+ return await commit('business',{p_actor:a.id,p_business:b.id,p_customer:body.customer,p_name:name,p_services:services,p_staff:String(body.staff||'').slice(0,80),p_date:body.date,p_time:body.time,p_notes:String(body.notes||'').slice(0,500),p_consent:body.whatsappConsent===true,p_key:body.requestKey});
 }

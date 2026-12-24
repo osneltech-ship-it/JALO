@@ -1172,6 +1172,7 @@ function jaloEditAppointment(id) {
     try{
       const r=await cloudAPI('availability',null,params);
       if(turn!==seq||!f.isConnected)return;
+      window.jaloWatchSlots?.(r,time,load);
       const times=window.jaloAvailableTimes(r,staff.value,params.date,Number(a.duration),previous);
       time.innerHTML=window.jaloSlotOptions(times);
       if(times.includes(previous))time.value=previous;

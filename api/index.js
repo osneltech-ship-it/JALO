@@ -1,3 +1,5 @@
+import {commit,availability,afterAction,check} from "../server/tradele/bridge.js";
+import {processTradele} from "../server/tradele/sync.js";
 import {availabilityWindows,normalizeSchedule,emptySchedule} from "../server/scheduling.js";
 import {bookingArgs,catalogueVisible} from "../server/booking-rules.js";
 import { depositAction } from "../server/deposits.js";
@@ -134,7 +136,7 @@ export default async function handler(req, res) {
         error:
           "Configura las variables Supabase del servidor para activar el modo conectado",
       });
-    if (action === "jobs") {
+    if (["jobs","tradele-sync","tradele-check"].includes(action)) {
       if (
         !process.env.CRON_SECRET ||
         !constantEqual(
@@ -143,6 +145,12 @@ export default async function handler(req, res) {
         )
       )
         return json(res, 401, { error: "No autorizado" });
+      if (action === "tradele-check") return json(res,200,await check());
+      if (action === "tradele-sync") {
+        if (req.method!=="POST") return json(res,405,{error:"Método no permitido"});
+        if (process.env.TRADELE_BUSINESS_ID) await db.rpc("jalo_deposit_expire");
+        return json(res,200,await processTradele());
+      }
       return json(res, 200, { results: await processJobs() });
     }
     if (
@@ -329,6 +337,7 @@ if (transferResult !== null) return json(res, 200, transferResult);
 const creatorResult = await creatorConsole(action, body, a);
 
 if (creatorResult !== null) {
+  if(action==="creator-update"&&body.table==="appointments")await afterAction(body.id);
   return json(res, 200, creatorResult);
 }
 
@@ -605,7 +614,10 @@ if (a?.role === "cliente") {
     if (extraResult !== null) return json(res,200,extraResult);
     if (!a && !["track", "availability"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
     const depositResult=await depositAction(action,body,a);
-    if(depositResult!==null)return json(res,200,depositResult);
+    if(depositResult!==null){
+      if(action==='deposit-review')await afterAction(body.id);
+      return json(res,200,depositResult);
+    }
     if (action === "profile") {
       required(a);
       const values = {
@@ -664,7 +676,7 @@ if (a?.role === "cliente") {
           eq(new Date(Date.parse(date + "T00:00:00-07:00") + 86400000).toISOString()),
       );
       return json(res, 200, {
-        windows,
+        ...await availability(b.id,date,windows,excludeId),
         busy: busy.filter(x=>x.id!==excludeId).map((x) => ({
           business: b.id,
           staff: x.staff,
@@ -729,7 +741,7 @@ if (a?.role === "cliente") {
     params.p_service = serviceIndex;
   }
 
-  const result = await db.rpc("jalo_book_v18",bookingArgs(body,a,multiple?params.p_services:[params.p_service],visitor));
+  const result = await commit("book",bookingArgs(body,a,multiple?params.p_services:[params.p_service],visitor));
   if(result.status!=="confirmada")return json(res,201,result);
 
   const row = await db.one(
@@ -747,14 +759,14 @@ if (a?.role === "cliente") {
     if (action === "appointment-edit") {
       required(a);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.time || "")) throw new Error("Fecha u hora inválida");
-      await db.rpc("jalo_edit_appointment", {p_id:body.id,p_actor:a.id,p_date:body.date,p_time:body.time,p_staff:text(body.staff,80),p_notes:text(body.notes,500)});
+      await commit("edit", {p_id:body.id,p_actor:a.id,p_date:body.date,p_time:body.time,p_staff:text(body.staff,80),p_notes:text(body.notes,500)});
       if (process.env.GOOGLE_CLIENT_ID) {
         try { const {syncParticipants}=await import("../server/calendar.js"); await syncParticipants(await db.one("appointments","id=eq."+eq(body.id))); } catch { console.error("Calendario: sincronización pendiente"); }
       }
       return json(res,200,{ok:true});
     }
     if (action === "appointment-action" && ["confirmar-domicilio","rechazar-domicilio"].includes(body.action)) {
-      required(a); await db.rpc("jalo_home_review",{p_id:body.id,p_actor:a.id,p_approve:body.action==="confirmar-domicilio"});return json(res,200,{ok:true});
+      required(a); await db.rpc("jalo_home_review",{p_id:body.id,p_actor:a.id,p_approve:body.action==="confirmar-domicilio"});await afterAction(body.id);return json(res,200,{ok:true});
     }
     if (action === "appointment-action") {
       await db.rpc("jalo_appointment_action", {
@@ -763,6 +775,7 @@ if (a?.role === "cliente") {
         p_actor: a?.id || null,
         p_visitor: visitor,
       });
+      if(body.action==="cancelar")await afterAction(body.id);
       if (body.action === "cancelar" && process.env.GOOGLE_CLIENT_ID) {
         const row = await db.one("appointments", "id=eq." + body.id);
         const { syncParticipants } = await import("../server/calendar.js");
