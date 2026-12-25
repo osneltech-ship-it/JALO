@@ -1163,22 +1163,22 @@ function jaloEditAppointment(id) {
   modal(`<form id="jalo-edit-appointment"><h2>Editar cita</h2><p>${esc(a.service)} · ${Number(a.duration)} min. Se conserva el servicio y el precio.</p><label>Profesional<select name="staff">${[...new Set([a.staff,...(b.staff||[])])].map(s=>`<option ${s===a.staff?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="date" min="${today()}" value="${esc(a.date)}" required></label><label>Hora<select name="time" required><option value="">Consultando…</option></select></label><label>Indicaciones<textarea name="notes" maxlength="500">${esc(a.notes||'')}</textarea></label><p>El servidor comprobará la disponibilidad antes de guardar.</p><button class="primary full" type="submit">Guardar cambios</button></form>`);
   const f=document.getElementById('jalo-edit-appointment');
   let seq=0;
-  const load=async()=>{
+  const load=async(refresh=false)=>{
     const turn=++seq,{date,staff,time}=f.elements;
     const params={business:a.business,date:date.value,exclude:id};
     const previous=staff.value===a.staff&&date.value===a.date?String(a.time).slice(0,5):'';
-    time.innerHTML='<option value="">Consultando…</option>';
+    if(!refresh)time.innerHTML='<option value="">Consultando…</option>';
     if(!params.date)return;
     try{
       const r=await cloudAPI('availability',null,params);
       if(turn!==seq||!f.isConnected)return;
-      window.jaloWatchSlots?.(r,time,load);
+      window.jaloWatchSlots?.(r,time,()=>load(true));
       const times=window.jaloAvailableTimes(r,staff.value,params.date,Number(a.duration),previous);
-      time.innerHTML=window.jaloSlotOptions(times);
-      if(times.includes(previous))time.value=previous;
-    }catch(e){if(turn===seq&&f.isConnected){time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(e);}}
+      const chosen=refresh?time.value:previous;
+      if(!window.jaloUpdateOptions(time,times,chosen)&&chosen&&refresh)toast('La hora seleccionada ya no está disponible.');
+    }catch(e){if(!refresh&&turn===seq&&f.isConnected){time.innerHTML='<option value="">No se pudieron consultar horarios</option>';cloudError(e);}}
   };
-  f.elements.date.onchange=f.elements.staff.onchange=load;
+  f.elements.date.onchange=f.elements.staff.onchange=()=>load();
   load();
-  f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;try{await cloudAPI('appointment-edit',{id,date:f.elements.date.value,time:f.elements.time.value,staff:f.elements.staff.value,notes:f.elements.notes.value});closeModal();await refreshCloud(false);if(data.role==='negocio')await window.jaloRefreshBusinessVisible?.();else route();toast('Cita actualizada');}catch(err){cloudError(err);}finally{button.disabled=false;}};
+  f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;try{const result=await cloudAPI('appointment-edit',{id,date:f.elements.date.value,time:f.elements.time.value,staff:f.elements.staff.value,notes:f.elements.notes.value});closeModal();await refreshCloud(false);if(data.role==='negocio')await window.jaloRefreshBusinessVisible?.();else route();toast(result?.tradeleReview?'Cita actualizada en JALO. Revisa el Excel.':'Cita actualizada');}catch(err){cloudError(err);}finally{button.disabled=false;}};
 }

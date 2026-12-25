@@ -28,23 +28,32 @@
   }
   return [...times].sort();
  };
- // Solo para la agenda vinculada: consulta de nuevo al regresar del Excel
- // o al abrir el selector después de un intervalo. No hay sondeo en segundo plano.
+ // Solo TRADELE, mientras el selector permanezca abierto y visible.
  const tracked=new WeakMap();
  window.jaloWatchSlots=(response,field,reload)=>{
   if(!response.liveSheet||!field||typeof document==='undefined')return;
   if(tracked.has(field)){tracked.get(field).stamp=Date.now();return;}
-  const state={stamp:Date.now()};
+  const state={stamp:Date.now(),busy:false};
   tracked.set(field,state);
   const signal=new AbortController();
   const monitor=new MutationObserver(()=>{if(!field.isConnected){signal.abort();monitor.disconnect();}});
   monitor.observe(document.body,{childList:true,subtree:true});
-  const refresh=()=>{
-   if(!field.isConnected||document.hidden||Date.now()-state.stamp<12000||field.form?.querySelector('[type=submit]:disabled'))return;
-   state.stamp=Date.now(); reload();
+  const refresh=async()=>{
+   if(!field.isConnected||document.hidden||navigator.onLine===false||state.busy||Date.now()-state.stamp<11000||field.form?.querySelector('[type=submit]:disabled'))return;
+   state.stamp=Date.now();state.busy=true;
+   try{await reload(true);}finally{state.busy=false;}
   };
+  const timer=setInterval(refresh,15000);
+  signal.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
   document.addEventListener('visibilitychange',refresh,{signal:signal.signal});
   field.addEventListener('focus',refresh,{signal:signal.signal});
+ };
+ window.jaloUpdateOptions=(field,times,selected)=>{
+  const options=window.jaloSlotOptions(times);
+  const keep=times.includes(selected);
+  if(field.innerHTML!==options)field.innerHTML=options;
+  field.value=keep?selected:'';
+  return keep;
  };
  window.jaloSlotOptions = (times,label='Selecciona un horario') =>
   '<option value="">'+(times.length?label:'Sin horarios disponibles')+'</option>'+times.map(t=>'<option>'+t+'</option>').join('');

@@ -1,4 +1,5 @@
 import {commit,availability,afterAction,check} from "../server/tradele/bridge.js";
+import {dayAgenda} from '../server/tradele/excel-sync.js';
 import {processTradele} from "../server/tradele/sync.js";
 import {availabilityWindows,normalizeSchedule,emptySchedule} from "../server/scheduling.js";
 import {bookingArgs,catalogueVisible} from "../server/booking-rules.js";
@@ -613,6 +614,11 @@ if (a?.role === "cliente") {
     const extraResult = await clientAction(action,body,a);
     if (extraResult !== null) return json(res,200,extraResult);
     if (!a && !["track", "availability"].includes(action)) return json(res,401,{error:"Inicia sesión para acceder a esta función"});
+    if(action==='tradele-agenda'){
+      if(!['negocio','creador'].includes(a?.role))return json(res,403,{error:'No autorizado'});
+      const business=await businessAccess(a,body.business);
+      return json(res,200,await dayAgenda(business,body.date));
+    }
     const depositResult=await depositAction(action,body,a);
     if(depositResult!==null){
       if(action==='deposit-review')await afterAction(body.id);
@@ -759,11 +765,11 @@ if (a?.role === "cliente") {
     if (action === "appointment-edit") {
       required(a);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.time || "")) throw new Error("Fecha u hora inválida");
-      await commit("edit", {p_id:body.id,p_actor:a.id,p_date:body.date,p_time:body.time,p_staff:text(body.staff,80),p_notes:text(body.notes,500)});
+      const changed=await commit("edit", {p_id:body.id,p_actor:a.id,p_date:body.date,p_time:body.time,p_staff:text(body.staff,80),p_notes:text(body.notes,500)});
       if (process.env.GOOGLE_CLIENT_ID) {
         try { const {syncParticipants}=await import("../server/calendar.js"); await syncParticipants(await db.one("appointments","id=eq."+eq(body.id))); } catch { console.error("Calendario: sincronización pendiente"); }
       }
-      return json(res,200,{ok:true});
+      return json(res,200,{ok:true,...(changed?.tradeleReview?{tradeleReview:true}:{})});
     }
     if (action === "appointment-action" && ["confirmar-domicilio","rechazar-domicilio"].includes(body.action)) {
       required(a); await db.rpc("jalo_home_review",{p_id:body.id,p_actor:a.id,p_approve:body.action==="confirmar-domicilio"});await afterAction(body.id);return json(res,200,{ok:true});

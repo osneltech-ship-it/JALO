@@ -43,14 +43,52 @@ function bindBusinessPicker(content,tab){
  };
 }
 function statusNote(){const b=business();if(b.setupPending)return '<p class="jb2-warning">Completa tu perfil en Imagen del negocio para publicar y recibir citas.</p>';if(b.approved===false)return '<p class="jb2-warning">Tu negocio está pendiente de aprobación.</p>';return isBlocked(b)?'<p class="jb2-warning">El negocio está suspendido para clientes. Puedes consultar tus citas y regularizarlo en Estado de cuenta.</p>':'';}
-function compactAppointment(a){return `<article class="jb2-appointment" data-item-id="appointment-${e(a.id)}"><div class="jb2-time"><strong>${e(String(a.time).slice(0,5))}</strong><small>${e(current==='resumen'?a.date:a.duration?`${a.duration} min`:a.date)}</small></div><div class="jb2-appt-body"><div class="jb2-appt-title"><h3>${e(a.name || 'Cliente')}</h3><span class="jb2-status ${a.status==='cancelada'?'is-cancelled':a.status==='completada'?'is-completed':['anticipo','revision'].includes(a.status)?'is-pending':''}">${e(a.status==='revision'&&a.mode==='domicilio'&&!a.depositCents?'Domicilio por confirmar':labels[a.status] || a.status)}</span></div><p>${e(a.service)}${a.mode==='domicilio'?' · A domicilio':''}</p>${a.mode==='domicilio'&&a.homeAddress?`<details class="jb2-notes"><summary>Dirección del servicio</summary><p>${e(a.homeAddress)}</p></details>`:''}<div class="jb2-appt-meta"><span>${e(a.staff || 'Profesional')}</span><strong>${money(Number(a.price || 0))}</strong></div>${a.notes?`<details class="jb2-notes"><summary>Indicaciones del cliente</summary><p>${e(a.notes)}</p></details>`:''}<div class="jb2-appt-actions"><button type="button" data-contact="${e(a.id)}">${icon('phone')} Contactar</button>${a.status==='revision'&&a.mode==='domicilio'&&!a.depositCents?`<button type="button" onclick="jaloHomeReview('${e(a.id)}',true)">Confirmar domicilio</button><button type="button" onclick="jaloHomeReview('${e(a.id)}',false)">Rechazar solicitud</button>`:a.status==='revision'?`<button type="button" onclick="jaloDepositReview('${e(a.id)}')">Revisar y confirmar anticipo</button>`:''}${a.status==='confirmada'?`<button type="button" data-edit="${e(a.id)}">Editar cita</button><button type="button" class="jb2-complete" data-complete="${e(a.id)}">Completar visita</button><button type="button" class="jb2-cancel" data-cancel="${e(a.id)}">Cancelar</button>`:''}</div></div></article>`;}
+// Sólo en memoria y sólo dentro de Mi agenda. No insertar en data.bookings.
+const tradeleId='negocio-38de0e4f-34a3-4a07-8e12-960953f668ea';
+let reception=null,requestId=0,busyKey='',lastPoll=0;
+const contextKey=()=>data.role==='negocio'&&business()?.id===tradeleId&&current==='agenda'?
+ [data.me?.id||data.profile?.id||'',tradeleId,selectedBusinessDate||today()].join('|'):'';
+async function pollReception(force=false){
+ const key=contextKey();
+ if(!key||!document.querySelector('.jb2-agenda')||document.hidden||navigator.onLine===false){
+  if(!key||!document.querySelector('.jb2-agenda')){requestId++;reception=null;busyKey='';}
+  return;
+ }
+ if(busyKey===key||(!force&&Date.now()-lastPoll<11000))return;
+ const id=++requestId,day=selectedBusinessDate||today();
+ lastPoll=Date.now();busyKey=key;
+ let next;
+ try{
+  const result=await cloudAPI('tradele-agenda',{business:tradeleId,date:day});
+  next={key,items:result.items||[],review:result.review||[],notice:result.notice||''};
+ }catch{
+  next={key,items:reception?.key===key?reception.items:[],review:[],
+   notice:'No se pudo actualizar el Excel. Reintentando automáticamente.'};
+ }
+ if(requestId!==id)return;
+ busyKey='';
+ if(key!==contextKey()||!document.querySelector('.jb2-agenda')||document.hidden)return;
+ const changed=JSON.stringify(next)!==JSON.stringify(reception);
+ reception=next;
+ if(changed)renderAgenda();
+}
+if(typeof setInterval==='function')setInterval(()=>pollReception(),15000);
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)pollReception(true);});
+window.addEventListener?.('online',()=>pollReception(true));
+function compactAppointment(a){
+ if(a.fromExcel)return `<article class="jb2-appointment" data-item-id="appointment-${e(a.id)}"><div class="jb2-time"><strong>${e(a.time)}</strong><small>60 min</small></div><div class="jb2-appt-body"><div class="jb2-appt-title"><h3>${e(a.name)}</h3><span class="jb2-status ${a.review?'is-pending':''}">${a.review?'Revisar':'Excel · Recepción'}</span></div><div class="jb2-appt-meta"><span>${e(a.staff)}</span><span>Sin teléfono</span></div></div></article>`;
+ return `<article class="jb2-appointment" data-item-id="appointment-${e(a.id)}"><div class="jb2-time"><strong>${e(String(a.time).slice(0,5))}</strong><small>${e(current==='resumen'?a.date:a.duration?`${a.duration} min`:a.date)}</small></div><div class="jb2-appt-body"><div class="jb2-appt-title"><h3>${e(a.name || 'Cliente')}</h3><span class="jb2-status ${a.status==='cancelada'?'is-cancelled':a.status==='completada'?'is-completed':['anticipo','revision'].includes(a.status)?'is-pending':''}">${e(a.status==='revision'&&a.mode==='domicilio'&&!a.depositCents?'Domicilio por confirmar':labels[a.status] || a.status)}</span></div><p>${e(a.service)}${a.mode==='domicilio'?' · A domicilio':''}</p>${a.mode==='domicilio'&&a.homeAddress?`<details class="jb2-notes"><summary>Dirección del servicio</summary><p>${e(a.homeAddress)}</p></details>`:''}<div class="jb2-appt-meta"><span>${e(a.staff || 'Profesional')}</span><strong>${money(Number(a.price || 0))}</strong></div>${a.notes?`<details class="jb2-notes"><summary>Indicaciones del cliente</summary><p>${e(a.notes)}</p></details>`:''}<div class="jb2-appt-actions"><button type="button" data-contact="${e(a.id)}">${icon('phone')} Contactar</button>${a.status==='revision'&&a.mode==='domicilio'&&!a.depositCents?`<button type="button" onclick="jaloHomeReview('${e(a.id)}',true)">Confirmar domicilio</button><button type="button" onclick="jaloHomeReview('${e(a.id)}',false)">Rechazar solicitud</button>`:a.status==='revision'?`<button type="button" onclick="jaloDepositReview('${e(a.id)}')">Revisar y confirmar anticipo</button>`:''}${a.status==='confirmada'?`<button type="button" data-edit="${e(a.id)}">Editar cita</button><button type="button" class="jb2-complete" data-complete="${e(a.id)}">Completar visita</button><button type="button" class="jb2-cancel" data-cancel="${e(a.id)}">Cancelar</button>`:''}</div></div></article>`;}
 function bindAppointments(host){for(const [selector,fn] of [['data-edit',jaloEditAppointment],['data-contact',contactClient],['data-complete',complete],['data-cancel',cancelBooking]])host.querySelectorAll(`[${selector}]`).forEach(button=>button.onclick=()=>fn(button.getAttribute(selector)));}
 function renderAgenda(){
  if(data.role!=='negocio' || !business())return;current='agenda';
  const content=document.querySelector('.content');if(!content)return;
- const day=selectedBusinessDate || today(),all=bookings().filter(a=>a.date===day).sort((a,b)=>String(a.time).localeCompare(String(b.time))),list=all.filter(a=>filter==='all'||(filter==='pending'?['anticipo','revision'].includes(a.status):a.status===filter));
+ const key=contextKey();
+ const external=key&&reception?.key===key?reception:null;
+ if(!key){reception=null;requestId++;busyKey='';}
+ const hint=key&&!external?'Consultando Excel…':external?.review.length?'Revisar Excel: '+external.review.join(', '):external?.notice||'';
+ const day=selectedBusinessDate || today(),all=bookings().filter(a=>a.date===day).concat(external?.items||[]).sort((a,b)=>String(a.time).localeCompare(String(b.time))),list=all.filter(a=>filter==='all'||(filter==='pending'?['anticipo','revision'].includes(a.status):a.status===filter));
  const title=new Date(day+'T12:00:00-07:00').toLocaleDateString('es-MX',{timeZone:'America/Hermosillo',weekday:'long',day:'numeric',month:'long',year:'numeric'});
- window.jaloMorph(content,header()+businessPicker()+`<section class="jb2-agenda">${statusNote()}<div class="jb2-agenda-toolbar"><div><strong>${e(title)}</strong><span>${all.filter(a=>a.status!=='cancelada').length} citas activas</span></div><div class="jb-work-date"><button type="button" class="secondary" id="jb-prev-week" aria-label="Semana anterior">‹</button><button type="button" class="secondary" id="jb-work-today">Hoy</button><label class="jb2-date">${icon('calendar')}<input type="date" id="jb2-date" aria-label="Elegir fecha" value="${e(day)}"></label><button type="button" class="secondary" id="jb-next-week" aria-label="Semana siguiente">›</button></div></div><div class="jsched-entry"><div><strong>${e(window.jaloScheduleSummary?.(business(),day)||'Disponibilidad')}</strong><small>Bloqueos y horarios por profesional</small></div><button type="button" id="jsched-open">Configurar</button></div><div class="jb2-week" aria-label="Días de la agenda">${Array.from({length:7},(_,i)=>{const d=shiftDate(day,i-3),count=bookings().filter(a=>a.date===d&&a.status!=='cancelada').length;return `<button type="button" data-day="${d}" ${d===day?'aria-current="date"':''}><small>${e(new Date(d+'T12:00:00-07:00').toLocaleDateString('es-MX',{timeZone:'America/Hermosillo',weekday:'short'}))}</small><strong>${Number(d.slice(-2))}</strong><i class="${count?'has-bookings':''}" aria-label="${count} citas"></i></button>`;}).join('')}</div><div class="jb2-filter" aria-label="Filtrar citas">${[['all','Todas'],['pending','Pendientes'],['confirmada','Confirmadas'],['completada','Completadas'],['cancelada','Canceladas']].map(([key,label])=>`<button type="button" data-status="${key}" aria-pressed="${filter===key}">${label}</button>`).join('')}</div><div class="jb2-agenda-list">${list.map(compactAppointment).join('') || '<div class="jb2-empty">'+icon('calendar')+'<strong>No hay citas para esta selección</strong><span>Elige otro día o cambia el filtro.</span></div>'}</div></section>`);
+ window.jaloMorph(content,header()+businessPicker()+`<section class="jb2-agenda">${statusNote()}${hint?`<p class="jb2-modal-note" role="status">${e(hint)}</p>`:``}<div class="jb2-agenda-toolbar"><div><strong>${e(title)}</strong><span>${all.filter(a=>a.status!=='cancelada').length} citas activas</span></div><div class="jb-work-date"><button type="button" class="secondary" id="jb-prev-week" aria-label="Semana anterior">‹</button><button type="button" class="secondary" id="jb-work-today">Hoy</button><label class="jb2-date">${icon('calendar')}<input type="date" id="jb2-date" aria-label="Elegir fecha" value="${e(day)}"></label><button type="button" class="secondary" id="jb-next-week" aria-label="Semana siguiente">›</button></div></div><div class="jsched-entry"><div><strong>${e(window.jaloScheduleSummary?.(business(),day)||'Disponibilidad')}</strong><small>Bloqueos y horarios por profesional</small></div><button type="button" id="jsched-open">Configurar</button></div><div class="jb2-week" aria-label="Días de la agenda">${Array.from({length:7},(_,i)=>{const d=shiftDate(day,i-3),count=bookings().filter(a=>a.date===d&&a.status!=='cancelada').length;return `<button type="button" data-day="${d}" ${d===day?'aria-current="date"':''}><small>${e(new Date(d+'T12:00:00-07:00').toLocaleDateString('es-MX',{timeZone:'America/Hermosillo',weekday:'short'}))}</small><strong>${Number(d.slice(-2))}</strong><i class="${count?'has-bookings':''}" aria-label="${count} citas"></i></button>`;}).join('')}</div><div class="jb2-filter" aria-label="Filtrar citas">${[['all','Todas'],['pending','Pendientes'],['confirmada','Confirmadas'],['completada','Completadas'],['cancelada','Canceladas']].map(([key,label])=>`<button type="button" data-status="${key}" aria-pressed="${filter===key}">${label}</button>`).join('')}</div><div class="jb2-agenda-list">${list.map(compactAppointment).join('') || '<div class="jb2-empty">'+icon('calendar')+'<strong>No hay citas para esta selección</strong><span>Elige otro día o cambia el filtro.</span></div>'}</div></section>`);
  bindBusinessPicker(content,current);
  document.getElementById('jbp-share').onclick=()=>shareBusiness(business().id);
  document.getElementById('jsched-open').onclick=()=>window.jaloScheduleEditor(business().id,day);
@@ -60,6 +98,7 @@ function renderAgenda(){
  document.getElementById('jb2-date').onchange=event=>{if(!event.target.value)return;selectedBusinessDate=event.target.value;renderAgenda();};
  content.querySelectorAll('[data-day]').forEach(button=>button.onclick=()=>{selectedBusinessDate=button.dataset.day;renderAgenda();});
  content.querySelectorAll('[data-status]').forEach(button=>button.onclick=()=>{filter=button.dataset.status;renderAgenda();});bindAppointments(content);
+ if(key&&!external)pollReception(true);
 }
 function renderSummary(){
  if(data.role!=='negocio' || !business())return;current='resumen';
